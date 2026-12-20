@@ -60,6 +60,7 @@ jobs:
       matrix:
         # quake-poller joins this list (and the two loops in the publish job) when task #343 gives it a main().
         bin: [jetstream-reader, alerts-reader, weather-poller]
+        platform: [linux/amd64, linux/arm64]
         include:
           - { platform: linux/amd64, runner: ubuntu-24.04, arch: amd64 }
           - { platform: linux/arm64, runner: ubuntu-24.04-arm, arch: arm64 }
