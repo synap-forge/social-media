@@ -1,0 +1,980 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.1286816364.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-19T03:28:53-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <note>Service Notice – October 2026: The Environment and Climate Change Canada (ECCC) CAP Service undergoes changes from time to time as the business of alerting evolves. For Fall 2026, changes are expected to include... 1) Coastal flooding alerts will start to be issued in Northern Ontario (along the Hudson Bay/James Bay coast) and in Northern Quebec, 2) Time zones will be updated for Yukon, British Columbia, Alberta, Manitoba and Northwest Territories following the changes that are happening in Western Canada, 3) A new parameter will be available to represent the risk-colour of the alert in its previous state, 4) The event values are updated for the following alert types: Tropical Cyclone Statement, Marine Weather Advisory, Coastal Flooding Warning, and Coastal Flooding Statement, 5) the ECCC Signature Certificate of the CAP posted in Pelmorex NAADS feed is getting an update by end of November, 2026 and 6) other minor improvements and corrections. For more information on these changes: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/ | Notification de service – octobre 2026: Le service du PAC d’Environnement et Changement climatique Canada (ECCC) subit périodiquement des changements à mesure que le système d’alerte évolue. Pour l’automne 2026, il y aura des changements incluant... 1) Des alertes de submersion côtière commenceront à être émises dans le nord de l’Ontario (le long des côtes de la baie d’Hudson et de la baie James) ainsi que dans le nord du Québec, 2) Les fuseaux horaires seront mis à jour pour le Yukon, la Colombie-Britannique, l’Alberta, le Manitoba et les Territoires du Nord-Ouest afin de tenir compte des changements qui ont lieu dans l’Ouest canadien, 3) Un nouveau paramètre sera disponible afin de représenter la couleur de risque de l’alerte dans son état précédent, 4) Les valeurs d’événement seront mises à jour pour les types d’alertes suivants : bulletin sur les cyclones tropicaux, avis météorologique maritime, avertissement de submersion côtière et bulletin de submersion côtière, 5) Le certificat de signature d’ECCC pour le PAC, publié dans le flux NAADS de Pelmorex, sera mis à jour d’ici la fin novembre 2026 et 6) d’autres améliorations et corrections mineures. Pour plus d’informations sur ces changements: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/</note>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.3649889023.2026,2026-12-18T19:50:32-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Met</category>
+        <event>winter storm</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>winterStorm</value>
+        </eventCode>
+        <eventCode>
+            <valueName>SAME</valueName>
+            <value>WSA</value>
+        </eventCode>
+        <effective>2026-12-19T03:28:53-00:00</effective>
+        <onset>2026-12-21T00:00:00-00:00</onset>
+        <expires>2026-12-19T19:28:53-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>yellow watch - winter storm - in effect</headline>
+        <description>
+Snow at times heavy, blowing snow, rain, and very strong winds are expected.
+
+Locations: eastern Newfoundland, including the Burin Peninsula.
+
+Potential snowfall: 20 to 40 cm, except possibly higher amounts locally.
+
+Potential rainfall: 15 to 50 mm
+
+Potential wind gusts: northeasterly 80 to 100 km/h shifting to westerly 100 to 120 km/h.
+
+Time span: Sunday night to Monday night.
+
+Similar storms in the past have caused:
+- school closures and cancellations of community activities
+- adverse driving conditions, and possible road closures
+- disruptions to public services
+- utility outages
+- delays or cancellations of ferry services
+
+Remarks: Forecast guidance indicates a strong weather system is likely to bring heavy snowfall and very strong winds to the island. Most areas will see snow change to rain on Monday morning before changing back to snow briefly Monday evening.  This period of warm temperatures and rain will lead to very wet and heavy snow, and may make snow clearing extra difficult. 
+
+There is uncertainty regarding the exact track and strength of the system, which will in turn affect where the heaviest snow falls and the amounts.
+
+###
+
+Visibility may be suddenly reduced to near-zero at times. Local utility outages are possible.
+
+Winter Storm Watches are issued when hazardous winter weather conditions are possible.
+
+Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to NLstorm@ec.gc.ca or post reports on social media using #NLwx.
+</description>
+        <instruction>
+Consider rescheduling travel and outdoor activities. Prepare for possible disruptions to transportation, services, and utilities.
+</instruction>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>watch</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219031823662/WW_16_76_CWHX/WSV/191246495836332758202612180507_WW_16_76_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25741 M:131978 C:151537</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>yellow watch - winter storm</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Newfoundland</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WW_16_76_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-22T06:00:00.000Z</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Risk_Tiered_Ranking</valueName>
+            <value>8</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Impact</valueName>
+            <value>moderate</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Confidence</valueName>
+            <value>high</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Colour</valueName>
+            <value>yellow</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Previous_Colour</valueName>
+            <value>yellow</value>
+        </parameter>
+        <area>
+            <areaDesc>Burin Peninsula</areaDesc>
+            <polygon>47.3589,-54.3979 47.1939,-54.8008 47.1874,-54.9075 46.8362,-55.251 46.7966,-56.0746 46.8508,-56.1484 46.927,-56.1077 47.0174,-56.0478 47.1957,-55.869 47.5512,-55.1703 47.5799,-55.1557 47.5874,-55.1527 47.9199,-54.9999 47.9199,-53.9999 47.8335,-54.0697 47.826,-54.0792 47.3978,-54.4101 47.3589,-54.3979</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>022100</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002005</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002017</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002018</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002019</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002023</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002029</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002030</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002033</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002034</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002036</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002037</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002039</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002040</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002041</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002044</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002055</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1003001</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Bonavista Peninsula</areaDesc>
+            <polygon>48.25,-54.1199 48.3746,-53.9005 48.4368,-53.836 48.5317,-53.7275 48.5439,-53.6375 48.6934,-53.4166 48.6341,-53.2481 48.789,-53.1018 48.6073,-52.904 48.3938,-53.0246 48.2149,-53.3882 48.2102,-53.3976 48.2499,-53.5163 48.25,-53.5167 48.25,-54.1199</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007018</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007020</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007022</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007023</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007028</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Clarenville and vicinity</areaDesc>
+            <polygon>47.9199,-53.9999 47.9199,-54.9999 48.25,-55 48.25,-54.1199 48.25,-53.5167 48.2499,-53.5163 48.2149,-53.3882 48.2102,-53.3976 48.2035,-53.4112 47.9435,-53.5831 47.9243,-53.6555 47.9233,-53.7419 47.9199,-53.7593 47.9199,-53.9999</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025400</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1003001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Terra Nova</areaDesc>
+            <polygon>48.6934,-53.4166 48.5439,-53.6375 48.5317,-53.7275 48.4368,-53.836 48.3746,-53.9005 48.25,-54.1199 48.25,-55 48.5499,-54.9999 48.9,-54.2 48.9045,-54.0086 48.8983,-53.9865 48.9067,-53.8688 48.9928,-53.5974 48.966,-53.503 48.6317,-53.5638 48.6934,-53.4166</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025700</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007032</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007036</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007037</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007038</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007039</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007040</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007041</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007042</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007043</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007044</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007045</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007046</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007047</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007049</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007057</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Met</category>
+        <event>tempête hivernale</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>winterStorm</value>
+        </eventCode>
+        <eventCode>
+            <valueName>SAME</valueName>
+            <value>WSA</value>
+        </eventCode>
+        <effective>2026-12-19T03:28:53-00:00</effective>
+        <onset>2026-12-21T00:00:00-00:00</onset>
+        <expires>2026-12-19T19:28:53-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>veille jaune - tempête hivernale - en vigueur</headline>
+        <description>
+On prévoit de la neige parfois forte, de la poudrerie, de la pluie et des vents très forts.
+
+Régions : l'est de Terre-Neuve, y compris la péninsule de Burin.
+
+Quantité de neige possible : de 20 à 40 cm, mais possiblement plus par endroits.
+
+Quantité de pluie possible : de 15 à 50 mm.
+
+Rafales possibles : du nord-est de 80 à 100 km/h devenant d'ouest de 100 à 120 km/h.
+
+Période : de dimanche soir à la nuit de lundi à mardi.
+
+Par le passé, des tempêtes similaires ont causé :
+- des fermetures d'écoles et l'annulation d'activités communautaires;
+- de mauvaises conditions routières et possiblement des fermetures de routes;
+- des perturbations dans les services publics;
+- des pannes d'électricité;
+- des retards ou des annulations des services de traversier.
+
+Remarques : selon les modèles de prévisions, un fort système météorologique occasionnera probablement de la neige forte et des vents très forts sur l'île. Dans la plupart des régions, la neige se changera en pluie lundi matin avant de se changer de nouveau en neige brièvement lundi soir. Cet épisode de temps doux et de pluie occasionnera de la neige très lourde et très mouillée, ce qui pourrait rendre le déneigement encore plus difficile.
+
+Il y a de l'incertitude quant à la trajectoire et à l'intensité exactes du système, ce qui aura une incidence sur les endroits où la neige sera la plus forte et sur les quantités reçues.
+
+###
+
+La visibilité pourrait être subitement réduite à presque nulle par moments. Des pannes de courant sont possibles par endroits.
+
+Une veille de tempête hivernale est émise lorsque des conditions météorologiques hivernales dangereuses sont possibles.
+
+Veuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour signaler du temps violent, envoyez un courriel à meteoNL@ec.gc.ca ou publiez un message sur les réseaux sociaux en utilisant #NLMeteo.
+</description>
+        <instruction>
+Songez à reporter les déplacements et les activités en plein air. Préparez-vous à d’éventuelles perturbations des transports et des services publics.
+</instruction>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>watch</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219031823662/WW_16_76_CWHX/WSV/191246495836332758202612180507_WW_16_76_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25741 M:131978 C:151537</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>veille jaune - tempête hivernale</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Terre-Neuve</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WW_16_76_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-22T06:00:00.000Z</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Risk_Tiered_Ranking</valueName>
+            <value>8</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Impact</valueName>
+            <value>modéré</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:MSC_Confidence</valueName>
+            <value>élevée</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Colour</valueName>
+            <value>jaune</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Previous_Colour</valueName>
+            <value>jaune</value>
+        </parameter>
+        <area>
+            <areaDesc>péninsule de Burin</areaDesc>
+            <polygon>47.3589,-54.3979 47.1939,-54.8008 47.1874,-54.9075 46.8362,-55.251 46.7966,-56.0746 46.8508,-56.1484 46.927,-56.1077 47.0174,-56.0478 47.1957,-55.869 47.5512,-55.1703 47.5799,-55.1557 47.5874,-55.1527 47.9199,-54.9999 47.9199,-53.9999 47.8335,-54.0697 47.826,-54.0792 47.3978,-54.4101 47.3589,-54.3979</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>022100</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002005</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002017</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002018</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002019</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002023</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002029</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002030</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002033</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002034</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002036</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002037</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002039</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002040</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002041</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002044</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002055</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1003001</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>péninsule de Bonavista</areaDesc>
+            <polygon>48.25,-54.1199 48.3746,-53.9005 48.4368,-53.836 48.5317,-53.7275 48.5439,-53.6375 48.6934,-53.4166 48.6341,-53.2481 48.789,-53.1018 48.6073,-52.904 48.3938,-53.0246 48.2149,-53.3882 48.2102,-53.3976 48.2499,-53.5163 48.25,-53.5167 48.25,-54.1199</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007018</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007020</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007022</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007023</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007028</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Clarenville et les environs</areaDesc>
+            <polygon>47.9199,-53.9999 47.9199,-54.9999 48.25,-55 48.25,-54.1199 48.25,-53.5167 48.2499,-53.5163 48.2149,-53.3882 48.2102,-53.3976 48.2035,-53.4112 47.9435,-53.5831 47.9243,-53.6555 47.9233,-53.7419 47.9199,-53.7593 47.9199,-53.9999</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025400</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1002048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1003001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Terra Nova</areaDesc>
+            <polygon>48.6934,-53.4166 48.5439,-53.6375 48.5317,-53.7275 48.4368,-53.836 48.3746,-53.9005 48.25,-54.1199 48.25,-55 48.5499,-54.9999 48.9,-54.2 48.9045,-54.0086 48.8983,-53.9865 48.9067,-53.8688 48.9928,-53.5974 48.966,-53.503 48.6317,-53.5638 48.6934,-53.4166</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>025700</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007032</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007036</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007037</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007038</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007039</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007040</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007041</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007042</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007043</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007044</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007045</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007046</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007047</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007049</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1007057</value>
+            </geocode>
+        </area>
+    </info>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="Environment Canada">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+<Reference URI="">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+<DigestValue>Q/XXbhSJQIIPmnLf7c1LKZImtndMTswu28HPyn96fbM=</DigestValue>
+</Reference>
+</SignedInfo>
+<SignatureValue>QQJKvEiJ7XZ2Kgq0yJvBRRqNmyy/WqY1FH156lDLcVUxywq0VWwcEdsztOc+Clfp
+Wf+lF1NnTDnbvuxnKSI7keZ4x0U1TX5dFtFSeF+Ogd4pQguneSZAJf/I3bywNS97
+u7uqYUzZPYVEP2P0CkgaASU9GBIFRjB14Yr2TiVIWK4ggjV6r/IX94GCSS07JkFC
+AD/oIxJb2PX+cOBqO+DTdE+P1ZNvCNsMtCsntRVElLVMxSL+8sWjC81PwGd2WHPO
+DXZy+QkSBf6dZjilxbCNBnYMkgFL3e5z9zqbk34w/WH1161LVP2NCtggs9hl/Fki
+RDrvOsDpWCy9Dkj6hnSYRg==</SignatureValue>
+<KeyInfo>
+<X509Data>
+<X509Certificate>MIIHKzCCBZOgAwIBAgIQNAFRsb4gLI+2sA0l/8pZqjANBgkqhkiG9w0BAQsFADBR
+MQswCQYDVQQGEwJDQTEYMBYGA1UEChMPRW50cnVzdCBMaW1pdGVkMSgwJgYDVQQD
+Ex9FbnRydXN0IE9WIFRMUyBJc3N1aW5nIFJTQSBDQSAyMB4XDTI2MTAyNjAwMDAw
+MFoXDTI3MDUxMjIzNTk1OVowWjELMAkGA1UEBhMCQ0ExEDAOBgNVBAgTB09udGFy
+aW8xHzAdBgNVBAoTFlNoYXJlZCBTZXJ2aWNlcyBDYW5hZGExGDAWBgNVBAMMDyou
+d2VhdGhlci5nYy5jYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOBU
+CKxFfBKqWf0Gp5w1qMUoBTFdfcV3kTrGm2WNo6569QGd+/1VJQ1s+JGoej4piZgl
+PeO7p/p8vNwYt9xs7DuvbEDT8vWqnKACxvhYtt4WUeYu9k/Kp3+ywwCsP0e7vJSl
+MW/ZyK3KYU01+XRQ4ojVGtIZe+YWo/dWCIJpl7+dnQaLqVhbvwhjC654Uc2pQRFh
+xAAvIfsaQSMvwnW9iuF01D1N7xcFPrUl6CkT+C50eWyHRwGcdlLl4w7mOiYO6Zn7
+AQePeF/zwps3FxLzhiVMLI1LDuAJE4vBLr1fWnKdw/qclNWjq8OdCgIpYLR3XPqK
+EEHveBMrqFQstPO3mzsCAwEAAaOCA3QwggNwMB8GA1UdIwQYMBaAFBfRrwB0+VX7
+UjfYhHYLWxKKUFrFMB0GA1UdDgQWBBQuejyNEVdJTGEvAsC900V8Xjr2yjAOBgNV
+HQ8BAf8EBAMCBaAwDAYDVR0TAQH/BAIwADATBgNVHSUEDDAKBggrBgEFBQcDATAT
+BgNVHSAEDDAKMAgGBmeBDAECAjBFBgNVHR8EPjA8MDqgOKA2hjRodHRwOi8vY3Js
+LnNlY3RpZ28uY29tL0VudHJ1c3RPVlRMU0lzc3VpbmdSU0FDQTIuY3JsMHUGCCsG
+AQUFBwEBBGkwZzBABggrBgEFBQcwAoY0aHR0cDovL2NydC5zZWN0aWdvLmNvbS9F
+bnRydXN0T1ZUTFNJc3N1aW5nUlNBQ0EyLmNydDAjBggrBgEFBQcwAYYXaHR0cDov
+L29jc3Auc2VjdGlnby5jb20wgZ0GA1UdEQSBlTCBkoIPKi53ZWF0aGVyLmdjLmNh
+ghMqLmFscGhhLm1ldGVvLmdjLmNhghUqLmFscGhhLndlYXRoZXIuZ2MuY2GCEiou
+YmV0YS5tZXRlby5nYy5jYYIUKi5iZXRhLndlYXRoZXIuZ2MuY2GCDSoubWV0ZW8u
+Z2MuY2GCC21ldGVvLmdjLmNhgg13ZWF0aGVyLmdjLmNhMIIBhgYKKwYBBAHWeQIE
+AgSCAXYEggFyAXAAfQBZbmwzhpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAA
+AaF4L52gAAgAAAUAFWDv4QQDAEYwRAIgObjWeo/DhGW5D+Z+3hQ543dPGxaUbTlw
++mPU8yhMdo4CIGjTJC+UZqWUFNcrRQ3K6af0dfbeUBSSRyaYKV/ItxBrAHcAHJ9o
+LOn68EVpUPgbloqH3dsyENhM5siy44JSSsTPWZ8AAAGheC+fGwAABAMASDBGAiEA
+o8DNlQyRPfiNoBUZ+l/UPolllRUInl3hMXpAGTEzyFECIQC+s1jBIlppRwCwggX7
+90zlF5qJmWOe462AqsLrcMa1OgB2AGBMmq96f3dfAdQG/JINyJnrCxx9+MlSG/r6
+F3c7l4vJAAABoXgvn5sAAAQDAEcwRQIhAKmEan7nnZPoKM0bXTEt7y1yM4bDNtBm
+wABEPUQlMENSAiBGRBwT1LxUJ9kBbZpB5s1+6Gf0hR663Es/w0QdYUkZFDANBgkq
+hkiG9w0BAQsFAAOCAYEAQqcG2FeC9kZx5++mCja5Z4UwCHnd+TlSiETBoepv7UzT
+RxqeNUgDq3Y7NSC5cOH8NqUelR4AoTUOE++NUDFDq9mxppMq2thBXWtYAdU2D3ui
+u9hmVHnzu3gZzSWVSjNT6bw98pqNz3bkfgjOvP/972E5hPUpFGrmGQAGDnMCyGog
+KpaR8dz8VaoDSwGB/Qp9j8nrxybR94aD8OyInNFeTgWbCm6jBH5StMgx2rFWTxC0
+f2Bxl45Y25oXQx7HO0sg/G3qCH6BvpyPZ+EEhPe/N/0dxIYEflYIRA12KVwK8soQ
+RI3b1EciBu53MMyUA39hNzaSbUJi5pDMMzQCco82oVfapUH7IM5KzV6x4S79zEnB
+Krkgb2E1nk5QsdGHjqFfdEk00xR827EJxtCknFhln1ePnG/+1gi9cL/hwhzEfZEM
+mvY30wEGu0Y2tf6jpK/T/JjJPVAuz/UKngNkjS7b8zCROxObTAoJMe3e1geF2hVL
+G9ltinnHlVDQgEHwzHFG</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></alert>

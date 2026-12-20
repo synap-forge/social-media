@@ -1,0 +1,9 @@
+# Only collectors/ (without build output) and the three data folders are needed to build an image.
+*
+!collectors
+!data/watchlist
+!data/keywords
+!data/thresholds
+collectors/target
+collectors/target-linux
+collectors/fixtures

@@ -1,0 +1,14 @@
+{
+  "language": "en",
+  "topics": {
+    "storm": ["storm", "storms", "thunderstorm", "thunder", "lightning", "hail", "tornado"],
+    "wind": ["wind", "windy", "gust", "gusts", "gale"],
+    "rain": ["rain", "raining", "rainy", "downpour", "drizzle", "shower", "showers"],
+    "snow": ["snow", "snowing", "snowfall", "blizzard", "snowstorm", "flurries"],
+    "heat": ["heat", "heat wave", "heatwave", "scorching", "sweltering", "hot"],
+    "cold": ["cold", "freezing", "frost", "frosty", "wind chill", "polar vortex"],
+    "fog": ["fog", "foggy", "mist", "misty", "smog"],
+    "flood": ["flood", "flooding", "flooded", "flash flood"],
+    "quake": ["earthquake", "quake", "tremor", "aftershock"]
+  }
+}

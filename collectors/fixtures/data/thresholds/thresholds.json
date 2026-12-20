@@ -1,0 +1,6 @@
+{
+  "quake_max_distance_km": 300,
+  "min_quake_magnitude": 2.5,
+  "weather_poll_seconds": 900,
+  "quake_poll_seconds": 60
+}

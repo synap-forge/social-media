@@ -1,0 +1,3 @@
+# Build output (cargo target dir, and the Linux arm64 build made in the podman VM)
+/target/
+/target-linux/

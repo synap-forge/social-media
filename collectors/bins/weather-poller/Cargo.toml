@@ -1,0 +1,20 @@
+[package]
+name = "weather-poller"
+description = "Open-Meteo poller: measured weather for tracked places, every few minutes."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+event-model.workspace = true
+extractor.workspace = true
+watchlist.workspace = true
+fluss-writer.workspace = true
+collector-runtime.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }

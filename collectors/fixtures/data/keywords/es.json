@@ -1,0 +1,14 @@
+{
+  "language": "es",
+  "topics": {
+    "storm": ["tormenta", "tormentas", "tempestad", "trueno", "truenos", "relámpago", "granizo", "tornado"],
+    "wind": ["viento", "ventoso", "ráfaga", "ráfagas", "temporal"],
+    "rain": ["lluvia", "llueve", "lluvioso", "chubasco", "chubascos", "aguacero", "llovizna"],
+    "snow": ["nieve", "nevada", "nevando", "ventisca", "copos"],
+    "heat": ["calor", "ola de calor", "caluroso", "bochorno", "canícula"],
+    "cold": ["frío", "helada", "gélido", "congelado", "ola de frío"],
+    "fog": ["niebla", "neblina", "bruma", "smog"],
+    "flood": ["inundación", "inundaciones", "riada", "crecida", "inundado"],
+    "quake": ["terremoto", "sismo", "temblor", "réplica", "seísmo"]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "language": "fr",
+  "topics": {
+    "storm": ["tempête", "tempete", "orage", "orages", "tonnerre", "éclair", "eclair", "grêle", "grele", "tornade"],
+    "wind": ["vent", "venteux", "rafale", "rafales"],
+    "rain": ["pluie", "pleut", "pluvieux", "averse", "averses", "bruine"],
+    "snow": ["neige", "neigeux", "tempête de neige", "poudrerie", "blizzard", "flocons"],
+    "heat": ["chaleur", "canicule", "chaud", "torride", "vague de chaleur"],
+    "cold": ["froid", "gel", "gelée", "glacial", "verglas", "refroidissement éolien"],
+    "fog": ["brouillard", "brume", "brumeux", "smog"],
+    "flood": ["inondation", "inondations", "crue", "inondé"],
+    "quake": ["séisme", "seisme", "tremblement de terre", "secousse", "réplique"]
+  }
+}

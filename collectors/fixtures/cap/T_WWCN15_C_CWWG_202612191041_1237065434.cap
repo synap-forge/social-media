@@ -1,0 +1,265 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.1237065434.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-19T10:41:15-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <note>Service Notice – October 2026: The Environment and Climate Change Canada (ECCC) CAP Service undergoes changes from time to time as the business of alerting evolves. For Fall 2026, changes are expected to include... 1) Coastal flooding alerts will start to be issued in Northern Ontario (along the Hudson Bay/James Bay coast) and in Northern Quebec, 2) Time zones will be updated for Yukon, British Columbia, Alberta, Manitoba and Northwest Territories following the changes that are happening in Western Canada, 3) A new parameter will be available to represent the risk-colour of the alert in its previous state, 4) The event values are updated for the following alert types: Tropical Cyclone Statement, Marine Weather Advisory, Coastal Flooding Warning, and Coastal Flooding Statement, 5) the ECCC Signature Certificate of the CAP posted in Pelmorex NAADS feed is getting an update by end of November, 2026 and 6) other minor improvements and corrections. For more information on these changes: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/ | Notification de service – octobre 2026: Le service du PAC d’Environnement et Changement climatique Canada (ECCC) subit périodiquement des changements à mesure que le système d’alerte évolue. Pour l’automne 2026, il y aura des changements incluant... 1) Des alertes de submersion côtière commenceront à être émises dans le nord de l’Ontario (le long des côtes de la baie d’Hudson et de la baie James) ainsi que dans le nord du Québec, 2) Les fuseaux horaires seront mis à jour pour le Yukon, la Colombie-Britannique, l’Alberta, le Manitoba et les Territoires du Nord-Ouest afin de tenir compte des changements qui ont lieu dans l’Ouest canadien, 3) Un nouveau paramètre sera disponible afin de représenter la couleur de risque de l’alerte dans son état précédent, 4) Les valeurs d’événement seront mises à jour pour les types d’alertes suivants : bulletin sur les cyclones tropicaux, avis météorologique maritime, avertissement de submersion côtière et bulletin de submersion côtière, 5) Le certificat de signature d’ECCC pour le PAC, publié dans le flux NAADS de Pelmorex, sera mis à jour d’ici la fin novembre 2026 et 6) d’autres améliorations et corrections mineures. Pour plus d’informations sur ces changements: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/</note>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.2036024923.2026,2026-12-17T10:29:28-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.1289873004.2026,2026-12-17T23:52:50-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.0456510031.2026,2026-12-18T10:37:57-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.0508595402.2026,2026-12-18T21:35:38-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Met</category>
+        <event>snowfall</event>
+        <responseType>AllClear</responseType>
+        <urgency>Past</urgency>
+        <severity>Minor</severity>
+        <certainty>Observed</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>snowfall</value>
+        </eventCode>
+        <eventCode>
+            <valueName>SAME</valueName>
+            <value>WSW</value>
+        </eventCode>
+        <effective>2026-12-19T10:41:15-00:00</effective>
+        <expires>2026-12-19T11:41:15-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>yellow warning - snowfall - ended</headline>
+        <description>
+Significant snowfall is no longer expected.
+
+
+###
+</description>
+        <instruction/>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>warning</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219104115918/WW_15_75_CWWG/SFW/80007246628859285202612170519_WW_15_75_CWWG/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25743 M:132010 C:151574</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>ended</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>yellow warning - snowfall</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Southern Alberta</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WW_15_75_CWWG</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>ended</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Previous_Colour</valueName>
+            <value>yellow</value>
+        </parameter>
+        <area>
+            <areaDesc>Highway 93 - Lake Louise to Saskatchewan River Crossing</areaDesc>
+            <polygon>51.3978,-116.2247 51.5517,-116.3721 51.606,-116.3905 51.6381,-116.5 51.805,-116.6563 51.9409,-116.7937 51.9722,-116.8227 51.9934,-116.8115 52.0139,-116.7607 52.0168,-116.7145 51.9734,-116.6568 51.9025,-116.6063 51.7001,-116.4051 51.6442,-116.2563 51.5817,-116.2352 51.4477,-116.1264 51.3978,-116.2247</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>070026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>4809002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>4815032</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Met</category>
+        <event>neige</event>
+        <responseType>AllClear</responseType>
+        <urgency>Past</urgency>
+        <severity>Minor</severity>
+        <certainty>Observed</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>snowfall</value>
+        </eventCode>
+        <eventCode>
+            <valueName>SAME</valueName>
+            <value>WSW</value>
+        </eventCode>
+        <effective>2026-12-19T10:41:15-00:00</effective>
+        <expires>2026-12-19T11:41:15-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>avertissement jaune - neige - terminé</headline>
+        <description>
+On ne prévoit plus d'importantes chutes de neige.
+
+###
+</description>
+        <instruction/>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>warning</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219104115918/WW_15_75_CWWG/SFW/80007246628859285202612170519_WW_15_75_CWWG/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25743 M:132010 C:151574</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>ended</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>avertissement jaune - neige</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>sud de l'Alberta</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WW_15_75_CWWG</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>ended</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Previous_Colour</valueName>
+            <value>jaune</value>
+        </parameter>
+        <area>
+            <areaDesc>route 93 - de Lake Louise à Saskatchewan River Crossing</areaDesc>
+            <polygon>51.3978,-116.2247 51.5517,-116.3721 51.606,-116.3905 51.6381,-116.5 51.805,-116.6563 51.9409,-116.7937 51.9722,-116.8227 51.9934,-116.8115 52.0139,-116.7607 52.0168,-116.7145 51.9734,-116.6568 51.9025,-116.6063 51.7001,-116.4051 51.6442,-116.2563 51.5817,-116.2352 51.4477,-116.1264 51.3978,-116.2247</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>070026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>4809002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>4815032</value>
+            </geocode>
+        </area>
+    </info>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="Environment Canada">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+<Reference URI="">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+<DigestValue>1DOT+6VPrHHlLDXTdmg4VkGNu03nqlsnc80IVX+uDiU=</DigestValue>
+</Reference>
+</SignedInfo>
+<SignatureValue>APD/EwoPvtu0HipikCf+Z893OnL33HrtbXm4LK02LGgWRtXLuO0tgAzQgTVbjyf8
+U7htE96Ic4YoDcbUyXuKuHUCopFna0aUG9d+LCTs5v/H27KgAAqi4iuEaaQgxg10
+St+o1mqADCdXJXxE5g5WWS/E+3Das1XnyF81CNiy3iUThf1CLvAjmRCsW3qvvboh
+CmHKT4GC8hKrHXquBHhfBmFSUxQjsT9hyFZb6Dge63+wdD7QCxMT5C+9fQ1wb7e+
+IkIvrzpCiB1UoyhsO5i/Q+34ybhnnzqfjHIxr/Mr6NDnemhplM9OLHBmhDyHCHWA
+KVhCHFWmdgPYqYul2Q1YzA==</SignatureValue>
+<KeyInfo>
+<X509Data>
+<X509Certificate>MIIHKzCCBZOgAwIBAgIQNAFRsb4gLI+2sA0l/8pZqjANBgkqhkiG9w0BAQsFADBR
+MQswCQYDVQQGEwJDQTEYMBYGA1UEChMPRW50cnVzdCBMaW1pdGVkMSgwJgYDVQQD
+Ex9FbnRydXN0IE9WIFRMUyBJc3N1aW5nIFJTQSBDQSAyMB4XDTI2MTAyNjAwMDAw
+MFoXDTI3MDUxMjIzNTk1OVowWjELMAkGA1UEBhMCQ0ExEDAOBgNVBAgTB09udGFy
+aW8xHzAdBgNVBAoTFlNoYXJlZCBTZXJ2aWNlcyBDYW5hZGExGDAWBgNVBAMMDyou
+d2VhdGhlci5nYy5jYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOBU
+CKxFfBKqWf0Gp5w1qMUoBTFdfcV3kTrGm2WNo6569QGd+/1VJQ1s+JGoej4piZgl
+PeO7p/p8vNwYt9xs7DuvbEDT8vWqnKACxvhYtt4WUeYu9k/Kp3+ywwCsP0e7vJSl
+MW/ZyK3KYU01+XRQ4ojVGtIZe+YWo/dWCIJpl7+dnQaLqVhbvwhjC654Uc2pQRFh
+xAAvIfsaQSMvwnW9iuF01D1N7xcFPrUl6CkT+C50eWyHRwGcdlLl4w7mOiYO6Zn7
+AQePeF/zwps3FxLzhiVMLI1LDuAJE4vBLr1fWnKdw/qclNWjq8OdCgIpYLR3XPqK
+EEHveBMrqFQstPO3mzsCAwEAAaOCA3QwggNwMB8GA1UdIwQYMBaAFBfRrwB0+VX7
+UjfYhHYLWxKKUFrFMB0GA1UdDgQWBBQuejyNEVdJTGEvAsC900V8Xjr2yjAOBgNV
+HQ8BAf8EBAMCBaAwDAYDVR0TAQH/BAIwADATBgNVHSUEDDAKBggrBgEFBQcDATAT
+BgNVHSAEDDAKMAgGBmeBDAECAjBFBgNVHR8EPjA8MDqgOKA2hjRodHRwOi8vY3Js
+LnNlY3RpZ28uY29tL0VudHJ1c3RPVlRMU0lzc3VpbmdSU0FDQTIuY3JsMHUGCCsG
+AQUFBwEBBGkwZzBABggrBgEFBQcwAoY0aHR0cDovL2NydC5zZWN0aWdvLmNvbS9F
+bnRydXN0T1ZUTFNJc3N1aW5nUlNBQ0EyLmNydDAjBggrBgEFBQcwAYYXaHR0cDov
+L29jc3Auc2VjdGlnby5jb20wgZ0GA1UdEQSBlTCBkoIPKi53ZWF0aGVyLmdjLmNh
+ghMqLmFscGhhLm1ldGVvLmdjLmNhghUqLmFscGhhLndlYXRoZXIuZ2MuY2GCEiou
+YmV0YS5tZXRlby5nYy5jYYIUKi5iZXRhLndlYXRoZXIuZ2MuY2GCDSoubWV0ZW8u
+Z2MuY2GCC21ldGVvLmdjLmNhgg13ZWF0aGVyLmdjLmNhMIIBhgYKKwYBBAHWeQIE
+AgSCAXYEggFyAXAAfQBZbmwzhpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAA
+AaF4L52gAAgAAAUAFWDv4QQDAEYwRAIgObjWeo/DhGW5D+Z+3hQ543dPGxaUbTlw
++mPU8yhMdo4CIGjTJC+UZqWUFNcrRQ3K6af0dfbeUBSSRyaYKV/ItxBrAHcAHJ9o
+LOn68EVpUPgbloqH3dsyENhM5siy44JSSsTPWZ8AAAGheC+fGwAABAMASDBGAiEA
+o8DNlQyRPfiNoBUZ+l/UPolllRUInl3hMXpAGTEzyFECIQC+s1jBIlppRwCwggX7
+90zlF5qJmWOe462AqsLrcMa1OgB2AGBMmq96f3dfAdQG/JINyJnrCxx9+MlSG/r6
+F3c7l4vJAAABoXgvn5sAAAQDAEcwRQIhAKmEan7nnZPoKM0bXTEt7y1yM4bDNtBm
+wABEPUQlMENSAiBGRBwT1LxUJ9kBbZpB5s1+6Gf0hR663Es/w0QdYUkZFDANBgkq
+hkiG9w0BAQsFAAOCAYEAQqcG2FeC9kZx5++mCja5Z4UwCHnd+TlSiETBoepv7UzT
+RxqeNUgDq3Y7NSC5cOH8NqUelR4AoTUOE++NUDFDq9mxppMq2thBXWtYAdU2D3ui
+u9hmVHnzu3gZzSWVSjNT6bw98pqNz3bkfgjOvP/972E5hPUpFGrmGQAGDnMCyGog
+KpaR8dz8VaoDSwGB/Qp9j8nrxybR94aD8OyInNFeTgWbCm6jBH5StMgx2rFWTxC0
+f2Bxl45Y25oXQx7HO0sg/G3qCH6BvpyPZ+EEhPe/N/0dxIYEflYIRA12KVwK8soQ
+RI3b1EciBu53MMyUA39hNzaSbUJi5pDMMzQCco82oVfapUH7IM5KzV6x4S79zEnB
+Krkgb2E1nk5QsdGHjqFfdEk00xR827EJxtCknFhln1ePnG/+1gi9cL/hwhzEfZEM
+mvY30wEGu0Y2tf6jpK/T/JjJPVAuz/UKngNkjS7b8zCROxObTAoJMe3e1geF2hVL
+G9ltinnHlVDQgEHwzHFG</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></alert>

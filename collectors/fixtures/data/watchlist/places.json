@@ -1,0 +1,70 @@
+{
+  "places": [
+    {
+      "id": "6173331", "name": "Vancouver", "country": "CA", "admin_area": "BC",
+      "latitude": 49.24966, "longitude": -123.11934, "timezone": "America/Vancouver",
+      "population": 675218, "geonames_id": 6173331,
+      "aliases": ["YVR", "Vancity"]
+    },
+    {
+      "id": "6167865", "name": "Toronto", "country": "CA", "admin_area": "ON",
+      "latitude": 43.70011, "longitude": -79.4163, "timezone": "America/Toronto",
+      "population": 2600000, "geonames_id": 6167865,
+      "aliases": ["YYZ", "T-Dot"]
+    },
+    {
+      "id": "6077243", "name": "Montréal", "country": "CA", "admin_area": "QC",
+      "latitude": 45.50884, "longitude": -73.58781, "timezone": "America/Toronto",
+      "population": 1600000, "geonames_id": 6077243,
+      "aliases": ["Montreal", "MTL", {"text": "Montréal-Nord", "lang": "fr"}]
+    },
+    {
+      "id": "5913490", "name": "Calgary", "country": "CA", "admin_area": "AB",
+      "latitude": 51.05011, "longitude": -114.08529, "timezone": "America/Edmonton",
+      "population": 1200000, "geonames_id": 5913490,
+      "aliases": ["YYC"]
+    },
+    {
+      "id": "6324729", "name": "Halifax", "country": "CA", "admin_area": "NS",
+      "latitude": 44.64533, "longitude": -63.57239, "timezone": "America/Halifax",
+      "population": 400000, "geonames_id": 6324729,
+      "aliases": ["YHZ"]
+    },
+    {
+      "id": "6058560", "name": "London", "country": "CA", "admin_area": "ON",
+      "latitude": 42.98339, "longitude": -81.23304, "timezone": "America/Toronto",
+      "population": 383822, "geonames_id": 6058560,
+      "aliases": [{"text": "London", "context": ["ontario", "on", "ldnont"]}]
+    },
+    {
+      "id": "2643743", "name": "London", "country": "GB", "admin_area": "ENG",
+      "latitude": 51.50853, "longitude": -0.12574, "timezone": "Europe/London",
+      "population": 8961989, "geonames_id": 2643743,
+      "aliases": [{"text": "London", "context": ["uk", "england", "britain", "british", "thames"]}, {"text": "Londres", "lang": "fr"}, {"text": "Londres", "lang": "es"}]
+    },
+    {
+      "id": "2988507", "name": "Paris", "country": "FR", "admin_area": "IDF",
+      "latitude": 48.85341, "longitude": 2.3488, "timezone": "Europe/Paris",
+      "population": 2138551, "geonames_id": 2988507,
+      "aliases": [{"text": "Paris", "lang": "fr"}, {"text": "Paris", "context": ["france", "french", "seine", "eiffel"]}, {"text": "Paris", "lang": "es"}]
+    },
+    {
+      "id": "4717560", "name": "Paris", "country": "US", "admin_area": "TX",
+      "latitude": 33.66094, "longitude": -95.55551, "timezone": "America/Chicago",
+      "population": 25171, "geonames_id": 4717560,
+      "aliases": [{"text": "Paris", "context": ["texas", "tx", "lamar"]}]
+    },
+    {
+      "id": "3530597", "name": "Ciudad de México", "country": "MX", "admin_area": "CMX",
+      "latitude": 19.42847, "longitude": -99.12766, "timezone": "America/Mexico_City",
+      "population": 12294193, "geonames_id": 3530597,
+      "aliases": ["Mexico City", "CDMX", {"text": "México DF", "lang": "es"}]
+    },
+    {
+      "id": "3117735", "name": "Madrid", "country": "ES", "admin_area": "MD",
+      "latitude": 40.4165, "longitude": -3.70256, "timezone": "Europe/Madrid",
+      "population": 3255944, "geonames_id": 3117735,
+      "aliases": []
+    }
+  ]
+}

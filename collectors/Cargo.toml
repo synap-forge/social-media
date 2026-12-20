@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/event-model",
+    "crates/extractor",
+    "crates/watchlist",
+    "crates/cursor-store",
+    "crates/fluss-writer",
+    "crates/collector-runtime",
+    "bins/jetstream-reader",
+    "bins/alerts-reader",
+    "bins/weather-poller",
+    "bins/quake-poller",
+    "tools/e2e-replay",
+]
+
+[workspace.package]
+edition = "2024"
+# Let chains (`if let ... && let ...`) need 1.88; fluss-rs 1.0.0 itself needs 1.85. CI pins the exact toolchain in rust-toolchain.toml.
+rust-version = "1.88"
+version = "0.1.0"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+event-model = { path = "crates/event-model" }
+extractor = { path = "crates/extractor" }
+watchlist = { path = "crates/watchlist" }
+cursor-store = { path = "crates/cursor-store" }
+fluss-writer = { path = "crates/fluss-writer" }
+collector-runtime = { path = "crates/collector-runtime" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
+fluss-rs = "1.0.0"
+tracing = "0.1"
+quick-xml = "0.42"
+whatlang = "0.18"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

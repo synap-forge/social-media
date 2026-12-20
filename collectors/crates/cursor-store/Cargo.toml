@@ -1,0 +1,20 @@
+[package]
+name = "cursor-store"
+description = "Stores the last Jetstream cursor and last event IDs so restarts leave no gaps."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+event-model.workspace = true
+collector-runtime.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fluss-rs.workspace = true
+tokio = { workspace = true, features = ["time", "sync"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["time", "sync", "test-util", "rt", "macros"] }

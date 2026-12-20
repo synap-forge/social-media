@@ -1,0 +1,191 @@
+name: Collectors images
+
+# Builds the collector images natively for linux/amd64 and linux/arm64, smoke-tests each one, and (only when
+# `publish` is ticked, on the default branch) publishes them to GHCR under an immutable version tag with a release
+# record. A tag that already exists is never overwritten. Deploying is a separate step: put the digests from the
+# release record into the deployment repository.
+#
+# Image names: ghcr.io/<owner>/social-media-<binary>:<image-version>
+# Base images are pinned by digest in collectors/Dockerfile.
+
+on:
+  workflow_dispatch:
+    inputs:
+      image-version:
+        description: "Immutable image version, for example 0.1.0 (digits and dots only)"
+        type: string
+        required: true
+      publish:
+        description: "Publish to GHCR (default branch only; unticked is a dry run that builds and tests)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collectors-images-${{ inputs.image-version }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.image-version }}
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the inputs
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::image-version must look like 1.2.3"; exit 1
+          fi
+          if [[ "$PUBLISH" == true && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "::error::Publishing is only allowed from the default branch."; exit 1
+          fi
+
+  build:
+    needs: validate
+    name: ${{ matrix.bin }} (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # quake-poller joins this list (and the two loops in the publish job) when task #343 gives it a main().
+        bin: [jetstream-reader, alerts-reader, weather-poller]
+        include:
+          - { platform: linux/amd64, runner: ubuntu-24.04, arch: amd64 }
+          - { platform: linux/arm64, runner: ubuntu-24.04-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and load (native, for the smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: collectors/Dockerfile
+          build-args: BIN=${{ matrix.bin }}
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: smoke/${{ matrix.bin }}:${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ matrix.bin }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.bin }}-${{ matrix.arch }}
+
+      - name: Smoke test (starts, answers /metrics, not ready without Fluss, stops cleanly on SIGTERM)
+        run: |
+          id=$(docker run -d --read-only --user 65532:65532 -p 18080:8080 \
+            -e FLUSS_BOOTSTRAP=127.0.0.1:1 -e JETSTREAM_URLS=ws://127.0.0.1:1/subscribe \
+            -e CURSOR_STORE=none -e AMQP_URI=amqp://127.0.0.1:1/%2f \
+            smoke/${{ matrix.bin }}:${{ matrix.arch }})
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/metrics || true)
+            [[ "$code" == 200 ]] && break
+            sleep 1
+          done
+          if [[ "$code" != 200 ]]; then docker logs "$id"; echo "::error::/metrics answered $code"; exit 1; fi
+          health=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/healthz || true)
+          [[ "$health" == 503 || "$health" == 200 ]] || { docker logs "$id"; echo "::error::/healthz answered $health"; exit 1; }
+          docker stop -t 15 "$id" >/dev/null
+          exit_code=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          if [[ "$exit_code" != 0 ]]; then docker logs "$id"; echo "::error::exit code $exit_code after SIGTERM"; exit 1; fi
+
+      - name: Log in to GHCR
+        if: ${{ inputs.publish }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push by digest (no tag yet)
+        if: ${{ inputs.publish }}
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: collectors/Dockerfile
+          build-args: BIN=${{ matrix.bin }}
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.REGISTRY }}/social-media-${{ matrix.bin }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.bin }}-${{ matrix.arch }}
+
+      - name: Keep the platform digest
+        if: ${{ inputs.publish }}
+        run: |
+          mkdir -p digests
+          echo "${{ steps.push.outputs.digest }}" > "digests/${{ matrix.bin }}-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.publish }}
+        with:
+          name: digest-${{ matrix.bin }}-${{ matrix.arch }}
+          path: digests/*
+          retention-days: 1
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the multi-arch indexes (refuses to overwrite a tag) and the release record
+        run: |
+          set -euo pipefail
+          : > record.json
+          echo '{"version": "'"$VERSION"'", "images": {}}' > record.json
+          for bin in jetstream-reader alerts-reader weather-poller; do
+            image="$REGISTRY/social-media-$bin"
+            if docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
+              echo "::error::$image:$VERSION already exists; tags are immutable. Pick a new image-version."; exit 1
+            fi
+            amd=$(cat "digests/$bin-amd64"); arm=$(cat "digests/$bin-arm64")
+            docker buildx imagetools create -t "$image:$VERSION" "$image@$amd" "$image@$arm"
+            index=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            python3 - "$bin" "$image" "$index" "$amd" "$arm" <<'PY'
+          import json, sys
+          bin_, image, index, amd, arm = sys.argv[1:]
+          rec = json.load(open("record.json"))
+          rec["images"][bin_] = {"image": image, "index": index, "linux/amd64": amd, "linux/arm64": arm}
+          json.dump(rec, open("record.json", "w"), indent=2)
+          PY
+          done
+          cat record.json
+
+      - name: Check that both platforms are in every published index
+        run: |
+          for bin in jetstream-reader alerts-reader weather-poller; do
+            platforms=$(docker buildx imagetools inspect "$REGISTRY/social-media-$bin:$VERSION" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
+            for want in linux/amd64 linux/arm64; do
+              grep -q "$want" <<<"$platforms" || { echo "::error::$bin is missing $want ($platforms)"; exit 1; }
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-record-${{ inputs.image-version }}
+          path: record.json

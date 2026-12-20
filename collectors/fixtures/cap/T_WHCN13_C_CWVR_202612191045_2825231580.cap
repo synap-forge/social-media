@@ -1,0 +1,614 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.2825231580.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-19T10:47:33-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <note>Service Notice – October 2026: The Environment and Climate Change Canada (ECCC) CAP Service undergoes changes from time to time as the business of alerting evolves. For Fall 2026, changes are expected to include... 1) Coastal flooding alerts will start to be issued in Northern Ontario (along the Hudson Bay/James Bay coast) and in Northern Quebec, 2) Time zones will be updated for Yukon, British Columbia, Alberta, Manitoba and Northwest Territories following the changes that are happening in Western Canada, 3) A new parameter will be available to represent the risk-colour of the alert in its previous state, 4) The event values are updated for the following alert types: Tropical Cyclone Statement, Marine Weather Advisory, Coastal Flooding Warning, and Coastal Flooding Statement, 5) the ECCC Signature Certificate of the CAP posted in Pelmorex NAADS feed is getting an update by end of November, 2026 and 6) other minor improvements and corrections. For more information on these changes: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/ | Notification de service – octobre 2026: Le service du PAC d’Environnement et Changement climatique Canada (ECCC) subit périodiquement des changements à mesure que le système d’alerte évolue. Pour l’automne 2026, il y aura des changements incluant... 1) Des alertes de submersion côtière commenceront à être émises dans le nord de l’Ontario (le long des côtes de la baie d’Hudson et de la baie James) ainsi que dans le nord du Québec, 2) Les fuseaux horaires seront mis à jour pour le Yukon, la Colombie-Britannique, l’Alberta, le Manitoba et les Territoires du Nord-Ouest afin de tenir compte des changements qui ont lieu dans l’Ouest canadien, 3) Un nouveau paramètre sera disponible afin de représenter la couleur de risque de l’alerte dans son état précédent, 4) Les valeurs d’événement seront mises à jour pour les types d’alertes suivants : bulletin sur les cyclones tropicaux, avis météorologique maritime, avertissement de submersion côtière et bulletin de submersion côtière, 5) Le certificat de signature d’ECCC pour le PAC, publié dans le flux NAADS de Pelmorex, sera mis à jour d’ici la fin novembre 2026 et 6) d’autres améliorations et corrections mineures. Pour plus d’informations sur ces changements: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/</note>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.0844310855.2026,2026-12-18T21:28:40-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Met</category>
+        <event>waterspout</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>waterspout</value>
+        </eventCode>
+        <effective>2026-12-19T10:47:33-00:00</effective>
+        <onset>2026-12-19T10:40:00-00:00</onset>
+        <expires>2026-12-20T02:47:33-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>waterspout watch in effect</headline>
+        <description>
+Conditions are favourable for the development of waterspouts.
+
+When: Today.
+
+Where: Coastal waters of the North and Central Coasts, and coastal waters west of Northern Vancouver Island.
+
+Remarks: A cold and unstable airmass will settle in off the west coast will result in an increasing risk of waterspout activity today.
+
+###
+
+Keep in mind that waterspouts cannot be seen at night and may strike suddenly.
+
+Waterspouts are generally short-lived in nature, typically lasting 20 minutes or less.
+
+Waterspouts sometimes appear as funnel clouds with swirling water visible near the surface.
+
+Please continue to monitor alerts and forecasts issued by Environment Canada. For more information monitor Canadian Coast Guard radio stations.
+</description>
+        <instruction/>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>watch</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219104520475/WH_13_73_CWVR/WPV/104749039445797793202612180502_WH_13_73_CWVR/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25743 M:132013 C:151577</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>waterspout watch</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Pacific Waters</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WH_13_73_CWVR</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-20T12:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>West Coast Vancouver Island North</areaDesc>
+            <polygon>50.9242,-128.5071 50.8027,-128.3601 50.804,-128.3616 50.8041,-128.3619 50.796,-128.4084 50.77,-128.3218 50.7969,-128.2265 50.7703,-128.1837 50.7151,-128.1162 50.3529,-127.6793 49.8833,-127.1266 49.8576,-127.1553 49.8574,-127.1568 49.8304,-127.1936 49.8101,-127.2213 49.7411,-127.3148 49.255,-127.9625 49.15,-128.1 50.2499,-130.1999 50.3129,-130.1349 50.9166,-129.5 50.9173,-129.4391 50.9174,-129.4311 50.9238,-128.6263 50.9242,-128.5071</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001170</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5924048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Queen Charlotte Sound - northern half</areaDesc>
+            <polygon>51.5846,-132.1895 51.9331,-131.0182 51.9342,-131.0144 51.9351,-131.0112 52.0688,-130.5024 52.0712,-130.4933 52.4132,-129.1353 52.4179,-129.1159 52.4213,-129.1017 52.4343,-129.0517 52.4374,-129.0398 52.4387,-129.035 52.4446,-129.012 52.4447,-129.0117 52.4463,-129.0054 52.4463,-129.0054 52.4482,-128.9982 52.446,-128.9998 52.4406,-128.998 52.4353,-128.9962 52.431,-128.9948 52.3959,-128.9829 52.3932,-128.9819 52.3841,-128.9789 52.3324,-128.9613 52.1717,-128.907 51.6176,-128.723 51.6004,-128.8534 51.4531,-129.9206 51.452,-129.9284 51.1535,-131.8823 51.1519,-131.8857 51.0936,-132.0137 51.1067,-132.0466 51.1199,-132.08 51.1084,-132.1188 51.234,-132.3464 51.4936,-132.395 51.497,-132.3814 51.4988,-132.3743 51.5221,-132.393 51.5221,-132.3931 51.5846,-132.1895</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001211-001214</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>none</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Queen Charlotte Sound - southern half</areaDesc>
+            <polygon>51.6157,-128.7301 50.9242,-128.5071 50.9242,-128.5071 50.9238,-128.6263 50.8985,-128.6145 50.7741,-129.1254 50.738,-129.2715 50.7259,-129.3203 50.667,-129.5558 50.3048,-130.1162 50.2499,-130.1999 50.6975,-131.366 51.0908,-132.0198 51.1004,-132.0361 51.1067,-132.0466 51.1214,-132.0714 51.1519,-131.8857 51.4511,-129.9276 51.4522,-129.9198 51.5995,-128.8532 51.6157,-128.7301</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001212-001213</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5945006</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Central Coast from McInnes Island to Pine Island</areaDesc>
+            <polygon>52.7078,-128.816 52.4287,-128.4734 52.378,-128.2609 52.2108,-128.3662 52.0483,-128.0845 52.3437,-127.7974 52.3533,-127.7762 52.0626,-127.4331 52.0106,-127.605 51.9779,-127.6218 51.9276,-127.6474 51.9113,-127.7048 51.6903,-127.7098 51.1713,-127.5202 51.1195,-127.5664 51.1149,-127.5705 51.067,-127.6131 50.9347,-127.7303 50.9046,-127.8399 50.8742,-127.9497 50.8696,-127.9663 50.8602,-128.0001 50.8452,-128.0541 50.8382,-128.0792 50.7969,-128.2265 50.77,-128.3218 50.796,-128.4084 50.8137,-128.4674 50.8508,-128.5922 50.8985,-128.6145 50.9238,-128.6263 50.9955,-128.66 51.2393,-128.7753 51.5995,-128.8532 51.6004,-128.8534 52.4362,-129.0396 52.4424,-129.0139 52.4432,-129.0105 52.4446,-129.0119 52.4446,-129.012 52.4476,-129.0151 52.4477,-129.0152 52.4477,-129.0152 52.4387,-129.035 52.4374,-129.0398 52.4806,-129.0496 52.5951,-129.0758 52.6091,-129.079 52.7078,-128.816</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001220</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943836</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5945006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5949020</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Hecate Strait - northern half</areaDesc>
+            <polygon>54.1713,-131.6274 54.1489,-130.8688 54.1472,-130.8165 54.1465,-130.7925 54.1453,-130.747 54.1442,-130.706 54.143,-130.6605 54.1307,-130.6364 54.1177,-130.6298 54.074,-130.6066 54.0656,-130.6028 54.0596,-130.5998 54.0595,-130.5997 54.0556,-130.5978 54.0545,-130.5974 54.0514,-130.5966 54.036,-130.5923 54.0334,-130.5916 54.0344,-130.5996 54.0334,-130.6001 54.0337,-130.6608 53.9234,-130.6185 53.6009,-130.4963 53.2035,-129.8341 53.1643,-129.9847 53.1592,-130.0559 53.0824,-131.0707 53.0487,-131.4783 53.0429,-131.5475 53.0408,-131.5569 52.9997,-131.7391 53.6097,-132.1703 53.963,-131.9255 54.0305,-131.7392 54.0483,-131.6898 54.05,-131.6849 54.051,-131.6821 54.0527,-131.6816 54.0779,-131.6734 54.1128,-131.6622 54.1252,-131.6611 54.1513,-131.6589 54.1719,-131.6481 54.1713,-131.6274</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001241</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Hecate Strait - southern half</areaDesc>
+            <polygon>52.5387,-129.0132 52.4824,-128.951 52.4586,-129.011 52.4512,-129.0076 52.4477,-129.0152 52.4476,-129.0151 52.4446,-129.012 52.4446,-129.0119 52.4386,-129.0352 52.4371,-129.0385 52.4365,-129.0396 52.4359,-129.0411 52.4214,-129.0727 52.4021,-129.1147 52.16,-129.6362 52.0269,-130.4621 52.0256,-130.4699 51.9384,-130.9873 51.933,-131.0182 51.9331,-131.0182 51.9439,-131.0254 51.9943,-131.0585 52.0487,-131.0944 52.9997,-131.7391 53.0408,-131.5569 53.0429,-131.5475 53.0487,-131.4783 53.0824,-131.0707 53.1592,-130.0559 53.2035,-129.8341 53.1182,-129.6946 53.0601,-129.5999 52.6408,-129.1266 52.5951,-129.0758 52.5903,-129.0705 52.5387,-129.0132</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001242</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5949020</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Dixon Entrance East</areaDesc>
+            <polygon>54.0201,-130.0868 53.9622,-130.0872 53.9257,-130.5886 53.9234,-130.6185 53.923,-130.6245 53.9818,-130.772 54.1117,-131.1011 54.1189,-131.3876 54.1237,-131.595 54.1383,-131.6049 54.1713,-131.6274 54.1713,-131.6274 54.2425,-131.676 54.2417,-131.729 54.6726,-132.1716 54.7074,-130.6156 54.7034,-130.5149 54.6999,-130.4676 54.6932,-130.3786 54.7105,-130.2523 54.3199,-130.3008 54.0537,-130.0865 54.0201,-130.0868</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001250</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947810</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Dixon Entrance West - east of Langara</areaDesc>
+            <polygon>54.1713,-131.6274 54.1383,-131.6049 54.1237,-131.595 54.0904,-131.5724 54.0511,-131.6821 54.051,-131.6821 54.05,-131.6849 54.0483,-131.6898 54.0305,-131.7392 53.963,-131.9255 53.955,-131.9475 53.9664,-132.0509 53.9606,-132.0543 53.9575,-132.0725 54.0575,-132.8385 54.0781,-133.0019 54.1802,-133.0911 54.2293,-133.097 54.2935,-133.1048 54.8245,-133.1701 54.8978,-133.1792 54.9414,-133.1847 54.9409,-133.1841 54.6465,-132.8454 54.6721,-132.1711 54.6753,-132.0793 54.5852,-131.989 54.3304,-131.7363 54.2425,-131.676 54.1713,-131.6274 54.1713,-131.6274</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001261</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947803</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Dixon Entrance West - west of Langara</areaDesc>
+            <polygon>54.1802,-133.0911 54.0781,-133.0019 54.0762,-133.1603 54.0754,-133.2211 54.0562,-134.2768 54.0508,-134.4999 54.05,-134.5317 54.0833,-134.537 54.6488,-134.6284 54.695,-134.6117 54.9999,-134.4999 55.001,-134.2849 55.0002,-133.2017 54.9409,-133.1841 54.8978,-133.1792 54.8245,-133.1701 54.2935,-133.1048 54.2293,-133.097 54.1802,-133.0911</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001262</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>West Coast Haida Gwaii - northern half</areaDesc>
+            <polygon>53.294,-132.5923 53.1279,-132.3931 53.0737,-132.5588 53.0561,-132.6124 53.0414,-132.6687 53.0371,-132.6852 53.0287,-132.7175 52.8288,-133.4694 52.7674,-133.6952 53.5,-134.4999 54.0508,-134.4999 54.18,-134.5 54.2289,-134.2782 54.3337,-133.7947 54.181,-133.2399 54.1805,-133.2379 54.0762,-133.1603 53.9283,-133.051 53.294,-132.5923</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001271</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>West Coast Haida Gwaii - southern half</areaDesc>
+            <polygon>51.9439,-131.0254 51.9342,-131.0144 51.9341,-131.0144 51.933,-131.0182 51.9144,-131.0605 51.7154,-131.5065 51.5535,-132.1587 51.4988,-132.3743 51.5221,-132.393 51.5221,-132.3931 51.52,-132.3999 52.5809,-133.4958 52.5901,-133.5055 52.7674,-133.6952 52.8288,-133.4694 53.0287,-132.7175 53.0371,-132.6852 53.0414,-132.6687 53.0561,-132.6124 53.0737,-132.5588 53.1279,-132.3931 52.4271,-131.5746 51.9892,-131.0761 51.9439,-131.0254</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001272</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Met</category>
+        <event>trombe marine</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>waterspout</value>
+        </eventCode>
+        <effective>2026-12-19T10:47:33-00:00</effective>
+        <onset>2026-12-19T10:40:00-00:00</onset>
+        <expires>2026-12-20T02:47:33-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>veille de trombe marine en vigueur</headline>
+        <description>
+Les conditions sont propices à la formation de trombes marines.
+
+Quand : aujourd'hui.
+
+Où : les eaux côtières de la côte nord et de la côte centrale ainsi que les eaux côtières à l'ouest de l'île de Vancouver Nord.
+
+Remarques : une masse d'air froid et instable qui s'installera au large de la côte ouest entraînera un risque accru de trombes marines aujourd'hui.
+
+###
+
+N’oubliez pas que les trombes marines ne sont pas visibles la nuit et peuvent se produire sans prévenir.
+
+Les trombes marines durent généralement peu de temps, soit 20 minutes ou moins.
+
+Les trombes marines prennent parfois la forme de nuages en entonnoir accompagnés d’eau tourbillonnant près de la surface.
+
+Veuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour plus d’information, écoutez la station radio de la Garde côtière canadienne.
+</description>
+        <instruction/>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>watch</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261219104520475/WH_13_73_CWVR/WPV/104749039445797793202612180502_WH_13_73_CWVR/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25743 M:132013 C:151577</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>veille de trombe marine</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>eaux du Pacifique</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WH_13_73_CWVR</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-20T12:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>île de Vancouver Ouest - partie nord</areaDesc>
+            <polygon>50.9242,-128.5071 50.8027,-128.3601 50.804,-128.3616 50.8041,-128.3619 50.796,-128.4084 50.77,-128.3218 50.7969,-128.2265 50.7703,-128.1837 50.7151,-128.1162 50.3529,-127.6793 49.8833,-127.1266 49.8576,-127.1553 49.8574,-127.1568 49.8304,-127.1936 49.8101,-127.2213 49.7411,-127.3148 49.255,-127.9625 49.15,-128.1 50.2499,-130.1999 50.3129,-130.1349 50.9166,-129.5 50.9173,-129.4391 50.9174,-129.4311 50.9238,-128.6263 50.9242,-128.5071</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001170</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5924048</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>bassin Reine-Charlotte - moitié nord</areaDesc>
+            <polygon>51.5846,-132.1895 51.9331,-131.0182 51.9342,-131.0144 51.9351,-131.0112 52.0688,-130.5024 52.0712,-130.4933 52.4132,-129.1353 52.4179,-129.1159 52.4213,-129.1017 52.4343,-129.0517 52.4374,-129.0398 52.4387,-129.035 52.4446,-129.012 52.4447,-129.0117 52.4463,-129.0054 52.4463,-129.0054 52.4482,-128.9982 52.446,-128.9998 52.4406,-128.998 52.4353,-128.9962 52.431,-128.9948 52.3959,-128.9829 52.3932,-128.9819 52.3841,-128.9789 52.3324,-128.9613 52.1717,-128.907 51.6176,-128.723 51.6004,-128.8534 51.4531,-129.9206 51.452,-129.9284 51.1535,-131.8823 51.1519,-131.8857 51.0936,-132.0137 51.1067,-132.0466 51.1199,-132.08 51.1084,-132.1188 51.234,-132.3464 51.4936,-132.395 51.497,-132.3814 51.4988,-132.3743 51.5221,-132.393 51.5221,-132.3931 51.5846,-132.1895</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001211-001214</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>none</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>bassin Reine-Charlotte - moitié sud</areaDesc>
+            <polygon>51.6157,-128.7301 50.9242,-128.5071 50.9242,-128.5071 50.9238,-128.6263 50.8985,-128.6145 50.7741,-129.1254 50.738,-129.2715 50.7259,-129.3203 50.667,-129.5558 50.3048,-130.1162 50.2499,-130.1999 50.6975,-131.366 51.0908,-132.0198 51.1004,-132.0361 51.1067,-132.0466 51.1214,-132.0714 51.1519,-131.8857 51.4511,-129.9276 51.4522,-129.9198 51.5995,-128.8532 51.6157,-128.7301</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001212-001213</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5945006</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>côte centrale de l'île McInnes à l'Île Pine</areaDesc>
+            <polygon>52.7078,-128.816 52.4287,-128.4734 52.378,-128.2609 52.2108,-128.3662 52.0483,-128.0845 52.3437,-127.7974 52.3533,-127.7762 52.0626,-127.4331 52.0106,-127.605 51.9779,-127.6218 51.9276,-127.6474 51.9113,-127.7048 51.6903,-127.7098 51.1713,-127.5202 51.1195,-127.5664 51.1149,-127.5705 51.067,-127.6131 50.9347,-127.7303 50.9046,-127.8399 50.8742,-127.9497 50.8696,-127.9663 50.8602,-128.0001 50.8452,-128.0541 50.8382,-128.0792 50.7969,-128.2265 50.77,-128.3218 50.796,-128.4084 50.8137,-128.4674 50.8508,-128.5922 50.8985,-128.6145 50.9238,-128.6263 50.9955,-128.66 51.2393,-128.7753 51.5995,-128.8532 51.6004,-128.8534 52.4362,-129.0396 52.4424,-129.0139 52.4432,-129.0105 52.4446,-129.0119 52.4446,-129.012 52.4476,-129.0151 52.4477,-129.0152 52.4477,-129.0152 52.4387,-129.035 52.4374,-129.0398 52.4806,-129.0496 52.5951,-129.0758 52.6091,-129.079 52.7078,-128.816</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001220</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5943836</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5945006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5949020</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>détroit d'Hécate - moitié nord</areaDesc>
+            <polygon>54.1713,-131.6274 54.1489,-130.8688 54.1472,-130.8165 54.1465,-130.7925 54.1453,-130.747 54.1442,-130.706 54.143,-130.6605 54.1307,-130.6364 54.1177,-130.6298 54.074,-130.6066 54.0656,-130.6028 54.0596,-130.5998 54.0595,-130.5997 54.0556,-130.5978 54.0545,-130.5974 54.0514,-130.5966 54.036,-130.5923 54.0334,-130.5916 54.0344,-130.5996 54.0334,-130.6001 54.0337,-130.6608 53.9234,-130.6185 53.6009,-130.4963 53.2035,-129.8341 53.1643,-129.9847 53.1592,-130.0559 53.0824,-131.0707 53.0487,-131.4783 53.0429,-131.5475 53.0408,-131.5569 52.9997,-131.7391 53.6097,-132.1703 53.963,-131.9255 54.0305,-131.7392 54.0483,-131.6898 54.05,-131.6849 54.051,-131.6821 54.0527,-131.6816 54.0779,-131.6734 54.1128,-131.6622 54.1252,-131.6611 54.1513,-131.6589 54.1719,-131.6481 54.1713,-131.6274</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001241</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>détroit d'Hécate - moitié sud</areaDesc>
+            <polygon>52.5387,-129.0132 52.4824,-128.951 52.4586,-129.011 52.4512,-129.0076 52.4477,-129.0152 52.4476,-129.0151 52.4446,-129.012 52.4446,-129.0119 52.4386,-129.0352 52.4371,-129.0385 52.4365,-129.0396 52.4359,-129.0411 52.4214,-129.0727 52.4021,-129.1147 52.16,-129.6362 52.0269,-130.4621 52.0256,-130.4699 51.9384,-130.9873 51.933,-131.0182 51.9331,-131.0182 51.9439,-131.0254 51.9943,-131.0585 52.0487,-131.0944 52.9997,-131.7391 53.0408,-131.5569 53.0429,-131.5475 53.0487,-131.4783 53.0824,-131.0707 53.1592,-130.0559 53.2035,-129.8341 53.1182,-129.6946 53.0601,-129.5999 52.6408,-129.1266 52.5951,-129.0758 52.5903,-129.0705 52.5387,-129.0132</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001242</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5949020</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>entrée Dixon Est</areaDesc>
+            <polygon>54.0201,-130.0868 53.9622,-130.0872 53.9257,-130.5886 53.9234,-130.6185 53.923,-130.6245 53.9818,-130.772 54.1117,-131.1011 54.1189,-131.3876 54.1237,-131.595 54.1383,-131.6049 54.1713,-131.6274 54.1713,-131.6274 54.2425,-131.676 54.2417,-131.729 54.6726,-132.1716 54.7074,-130.6156 54.7034,-130.5149 54.6999,-130.4676 54.6932,-130.3786 54.7105,-130.2523 54.3199,-130.3008 54.0537,-130.0865 54.0201,-130.0868</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001250</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947810</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>entrée Dixon Ouest - à l'est de Langara</areaDesc>
+            <polygon>54.1713,-131.6274 54.1383,-131.6049 54.1237,-131.595 54.0904,-131.5724 54.0511,-131.6821 54.051,-131.6821 54.05,-131.6849 54.0483,-131.6898 54.0305,-131.7392 53.963,-131.9255 53.955,-131.9475 53.9664,-132.0509 53.9606,-132.0543 53.9575,-132.0725 54.0575,-132.8385 54.0781,-133.0019 54.1802,-133.0911 54.2293,-133.097 54.2935,-133.1048 54.8245,-133.1701 54.8978,-133.1792 54.9414,-133.1847 54.9409,-133.1841 54.6465,-132.8454 54.6721,-132.1711 54.6753,-132.0793 54.5852,-131.989 54.3304,-131.7363 54.2425,-131.676 54.1713,-131.6274 54.1713,-131.6274</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001261</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947803</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>entrée Dixon Ouest - à l'ouest de Langara</areaDesc>
+            <polygon>54.1802,-133.0911 54.0781,-133.0019 54.0762,-133.1603 54.0754,-133.2211 54.0562,-134.2768 54.0508,-134.4999 54.05,-134.5317 54.0833,-134.537 54.6488,-134.6284 54.695,-134.6117 54.9999,-134.4999 55.001,-134.2849 55.0002,-133.2017 54.9409,-133.1841 54.8978,-133.1792 54.8245,-133.1701 54.2935,-133.1048 54.2293,-133.097 54.1802,-133.0911</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001262</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>côte ouest de Haida Gwaii - moitié nord</areaDesc>
+            <polygon>53.294,-132.5923 53.1279,-132.3931 53.0737,-132.5588 53.0561,-132.6124 53.0414,-132.6687 53.0371,-132.6852 53.0287,-132.7175 52.8288,-133.4694 52.7674,-133.6952 53.5,-134.4999 54.0508,-134.4999 54.18,-134.5 54.2289,-134.2782 54.3337,-133.7947 54.181,-133.2399 54.1805,-133.2379 54.0762,-133.1603 53.9283,-133.051 53.294,-132.5923</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001271</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947027</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>côte ouest de Haida Gwaii - moitié sud</areaDesc>
+            <polygon>51.9439,-131.0254 51.9342,-131.0144 51.9341,-131.0144 51.933,-131.0182 51.9144,-131.0605 51.7154,-131.5065 51.5535,-132.1587 51.4988,-132.3743 51.5221,-132.393 51.5221,-132.3931 51.52,-132.3999 52.5809,-133.4958 52.5901,-133.5055 52.7674,-133.6952 52.8288,-133.4694 53.0287,-132.7175 53.0371,-132.6852 53.0414,-132.6687 53.0561,-132.6124 53.0737,-132.5588 53.1279,-132.3931 52.4271,-131.5746 51.9892,-131.0761 51.9439,-131.0254</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>001272</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>5947032</value>
+            </geocode>
+        </area>
+    </info>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="Environment Canada">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+<Reference URI="">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+<DigestValue>VA40Czpwggk+gArSvhLZM6kiCuc1WcPK3sJKAQ9QgIw=</DigestValue>
+</Reference>
+</SignedInfo>
+<SignatureValue>PWPL6iVYwqUhzosSNeMvjPDx9YKk4Lz+C7H0SbmN7iCAaMMnMCT2pHkWUQMYukX9
+QeNy7ewSnDbiQjSmZ0X1N2uVAx4M/LMnpUNK1zjnVCWZ+fkf6ALCquMvSgCfPV1Z
+kwemFD+je2DkBKpBEFQ1Nqa/4kcg66+E/UZc7riK4ZElbKL2LY6ESdNLYJYQMGCM
+cqYPNljQ5LLU+FosZ4ilM5mxEuRUz7gfIA2m/L3vQP5rmtRgv/yeS3vy34rAu+Nc
+QphsM7em+fYegzE6knWCcnpr8daSJQEIgtWqTCyHCR7Q9OHRauxbVWkGfASpoDWE
+JcPH+JFxWBm/eXGUy0ii3A==</SignatureValue>
+<KeyInfo>
+<X509Data>
+<X509Certificate>MIIHKzCCBZOgAwIBAgIQNAFRsb4gLI+2sA0l/8pZqjANBgkqhkiG9w0BAQsFADBR
+MQswCQYDVQQGEwJDQTEYMBYGA1UEChMPRW50cnVzdCBMaW1pdGVkMSgwJgYDVQQD
+Ex9FbnRydXN0IE9WIFRMUyBJc3N1aW5nIFJTQSBDQSAyMB4XDTI2MTAyNjAwMDAw
+MFoXDTI3MDUxMjIzNTk1OVowWjELMAkGA1UEBhMCQ0ExEDAOBgNVBAgTB09udGFy
+aW8xHzAdBgNVBAoTFlNoYXJlZCBTZXJ2aWNlcyBDYW5hZGExGDAWBgNVBAMMDyou
+d2VhdGhlci5nYy5jYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOBU
+CKxFfBKqWf0Gp5w1qMUoBTFdfcV3kTrGm2WNo6569QGd+/1VJQ1s+JGoej4piZgl
+PeO7p/p8vNwYt9xs7DuvbEDT8vWqnKACxvhYtt4WUeYu9k/Kp3+ywwCsP0e7vJSl
+MW/ZyK3KYU01+XRQ4ojVGtIZe+YWo/dWCIJpl7+dnQaLqVhbvwhjC654Uc2pQRFh
+xAAvIfsaQSMvwnW9iuF01D1N7xcFPrUl6CkT+C50eWyHRwGcdlLl4w7mOiYO6Zn7
+AQePeF/zwps3FxLzhiVMLI1LDuAJE4vBLr1fWnKdw/qclNWjq8OdCgIpYLR3XPqK
+EEHveBMrqFQstPO3mzsCAwEAAaOCA3QwggNwMB8GA1UdIwQYMBaAFBfRrwB0+VX7
+UjfYhHYLWxKKUFrFMB0GA1UdDgQWBBQuejyNEVdJTGEvAsC900V8Xjr2yjAOBgNV
+HQ8BAf8EBAMCBaAwDAYDVR0TAQH/BAIwADATBgNVHSUEDDAKBggrBgEFBQcDATAT
+BgNVHSAEDDAKMAgGBmeBDAECAjBFBgNVHR8EPjA8MDqgOKA2hjRodHRwOi8vY3Js
+LnNlY3RpZ28uY29tL0VudHJ1c3RPVlRMU0lzc3VpbmdSU0FDQTIuY3JsMHUGCCsG
+AQUFBwEBBGkwZzBABggrBgEFBQcwAoY0aHR0cDovL2NydC5zZWN0aWdvLmNvbS9F
+bnRydXN0T1ZUTFNJc3N1aW5nUlNBQ0EyLmNydDAjBggrBgEFBQcwAYYXaHR0cDov
+L29jc3Auc2VjdGlnby5jb20wgZ0GA1UdEQSBlTCBkoIPKi53ZWF0aGVyLmdjLmNh
+ghMqLmFscGhhLm1ldGVvLmdjLmNhghUqLmFscGhhLndlYXRoZXIuZ2MuY2GCEiou
+YmV0YS5tZXRlby5nYy5jYYIUKi5iZXRhLndlYXRoZXIuZ2MuY2GCDSoubWV0ZW8u
+Z2MuY2GCC21ldGVvLmdjLmNhgg13ZWF0aGVyLmdjLmNhMIIBhgYKKwYBBAHWeQIE
+AgSCAXYEggFyAXAAfQBZbmwzhpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAA
+AaF4L52gAAgAAAUAFWDv4QQDAEYwRAIgObjWeo/DhGW5D+Z+3hQ543dPGxaUbTlw
++mPU8yhMdo4CIGjTJC+UZqWUFNcrRQ3K6af0dfbeUBSSRyaYKV/ItxBrAHcAHJ9o
+LOn68EVpUPgbloqH3dsyENhM5siy44JSSsTPWZ8AAAGheC+fGwAABAMASDBGAiEA
+o8DNlQyRPfiNoBUZ+l/UPolllRUInl3hMXpAGTEzyFECIQC+s1jBIlppRwCwggX7
+90zlF5qJmWOe462AqsLrcMa1OgB2AGBMmq96f3dfAdQG/JINyJnrCxx9+MlSG/r6
+F3c7l4vJAAABoXgvn5sAAAQDAEcwRQIhAKmEan7nnZPoKM0bXTEt7y1yM4bDNtBm
+wABEPUQlMENSAiBGRBwT1LxUJ9kBbZpB5s1+6Gf0hR663Es/w0QdYUkZFDANBgkq
+hkiG9w0BAQsFAAOCAYEAQqcG2FeC9kZx5++mCja5Z4UwCHnd+TlSiETBoepv7UzT
+RxqeNUgDq3Y7NSC5cOH8NqUelR4AoTUOE++NUDFDq9mxppMq2thBXWtYAdU2D3ui
+u9hmVHnzu3gZzSWVSjNT6bw98pqNz3bkfgjOvP/972E5hPUpFGrmGQAGDnMCyGog
+KpaR8dz8VaoDSwGB/Qp9j8nrxybR94aD8OyInNFeTgWbCm6jBH5StMgx2rFWTxC0
+f2Bxl45Y25oXQx7HO0sg/G3qCH6BvpyPZ+EEhPe/N/0dxIYEflYIRA12KVwK8soQ
+RI3b1EciBu53MMyUA39hNzaSbUJi5pDMMzQCco82oVfapUH7IM5KzV6x4S79zEnB
+Krkgb2E1nk5QsdGHjqFfdEk00xR827EJxtCknFhln1ePnG/+1gi9cL/hwhzEfZEM
+mvY30wEGu0Y2tf6jpK/T/JjJPVAuz/UKngNkjS7b8zCROxObTAoJMe3e1geF2hVL
+G9ltinnHlVDQgEHwzHFG</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></alert>

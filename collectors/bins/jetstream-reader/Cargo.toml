@@ -1,0 +1,22 @@
+[package]
+name = "jetstream-reader"
+description = "Bluesky Jetstream reader: WebSocket, resumes from a saved cursor, filters to posts."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+event-model.workspace = true
+extractor.workspace = true
+watchlist.workspace = true
+cursor-store.workspace = true
+fluss-writer.workspace = true
+collector-runtime.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+tracing.workspace = true
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

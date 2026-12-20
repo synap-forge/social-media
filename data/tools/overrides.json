@@ -1,0 +1,84 @@
+{
+  "exclude": [],
+  "ordinary_words_ok": [
+    "Shanghai",
+    "Bangkok",
+    "Barcelona",
+    "Surrey",
+    "Saskatoon",
+    "Kitchener"
+  ],
+  "aliases": {
+    "5308655": [
+      {
+        "text": "Phoenix",
+        "context": [
+          "arizona",
+          "az",
+          "valley",
+          "maricopa"
+        ]
+      }
+    ],
+    "2990440": [
+      {
+        "text": "Nice",
+        "context": [
+          "france",
+          "riviera",
+          "azur",
+          "cannes",
+          "monaco"
+        ]
+      },
+      {
+        "text": "Niza",
+        "lang": "es"
+      }
+    ],
+    "5128581": [
+      "NYC",
+      "Nueva York",
+      "New York"
+    ],
+    "3530597": [
+      "Ciudad de México",
+      "CDMX",
+      "Mexico DF"
+    ]
+  },
+  "disambiguate": {
+    "2643743": [
+      {
+        "text": "London",
+        "context": [
+          "uk",
+          "england",
+          "britain",
+          "british",
+          "thames",
+          "tube",
+          "westminster"
+        ]
+      },
+      {
+        "text": "Londres",
+        "lang": "fr"
+      },
+      {
+        "text": "Londres",
+        "lang": "es"
+      }
+    ],
+    "6058560": [
+      {
+        "text": "London",
+        "context": [
+          "ontario",
+          "on",
+          "ldnont"
+        ]
+      }
+    ]
+  }
+}

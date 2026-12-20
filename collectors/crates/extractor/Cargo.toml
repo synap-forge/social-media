@@ -1,0 +1,17 @@
+[package]
+name = "extractor"
+description = "Detects topic, city and language and keeps derived fields only."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+event-model.workspace = true
+watchlist.workspace = true
+whatlang.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true

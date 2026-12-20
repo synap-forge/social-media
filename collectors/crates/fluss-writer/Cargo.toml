@@ -1,0 +1,16 @@
+[package]
+name = "fluss-writer"
+description = "Batches rows into Fluss log tables and upserts latest-state rows, with a bounded buffer."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+event-model.workspace = true
+tokio.workspace = true
+fluss-rs.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util", "rt-multi-thread"] }

@@ -1,0 +1,53 @@
+# cargo-deny: licences, advisories, banned crates and sources. Run with `cargo deny check` in this folder.
+
+[graph]
+targets = [
+    "aarch64-unknown-linux-musl",
+    "x86_64-unknown-linux-musl",
+    "aarch64-apple-darwin",
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # quick-xml 0.38.4 comes from opendal 0.55 inside fluss-rs 1.0.0 (remote storage client). It parses answers of the
+    # object store we configure (the collectors only write to Fluss and read no remote storage), never public input,
+    # and we cannot upgrade it; our own quick-xml (CAP files from the
+    # public Environment Canada server) is 0.42, which has the fix. Revisit when fluss-rs moves to a newer opendal.
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 is pulled in by opendal inside fluss-rs; the collectors only write to Fluss and do not read remote storage; our CAP parser uses 0.42" },
+    { id = "RUSTSEC-2026-0195", reason = "same dependency as above; not checked whether opendal uses NsReader, accepted because the collectors do not read remote storage" },
+]
+
+[licenses]
+version = 2
+# Permissive licences only; add one here on purpose, with a note, when a dependency needs it.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# A second TLS stack would double the attack surface: the collectors use rustls with bundled roots only.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+    { name = "native-tls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

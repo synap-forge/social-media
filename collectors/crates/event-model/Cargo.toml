@@ -1,0 +1,14 @@
+[package]
+name = "event-model"
+description = "Normalized event types. They have no field for raw text, handles or IPs."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,840 @@
+{
+ "posts": [
+  {
+   "text": "Heavy snow in Calgary tonight, stay safe out there",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "5913490",
+      "snow"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Wind gusts are crazy in Halifax right now",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6324729",
+      "wind"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Thunderstorm warning for Toronto this evening, bring the patio furniture inside",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6167865",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "It is so cold in Montreal this morning, I can't feel my face",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6077243",
+      "cold"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Vancouver rain again. Of course. Third day in a row of downpour",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "rain"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Flooding on the highway near Vancouver, avoid the area",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "flood"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "YYC blizzard watch, snow squalls expected overnight",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "5913490",
+      "snow"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Heat wave in London, UK is making the Tube unbearable",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2643743",
+      "heat"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Fog is thick in London Ontario this morning, drive carefully",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6058560",
+      "fog"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Earthquake felt in Vancouver just now, anyone else?",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "quake"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Aftershock rattled Mexico City again tonight",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3530597",
+      "quake"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Madrid is sweltering this week, 41 degrees in the shade",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3117735",
+      "heat"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Mist over Halifax harbour at sunrise",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6324729",
+      "fog"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Freezing rain in Toronto, the roads are glass",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6167865",
+      "cold"
+     ],
+     [
+      "6167865",
+      "rain"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Storms hitting Paris, Texas tonight, the sirens are going",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "4717560",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Paris France is under a heat wave, forty degrees along the Seine",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2988507",
+      "heat"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "BLIZZARD IN CALGARY!!! Nobody is going anywhere",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "5913490",
+      "snow"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Wind chill in Halifax is brutal today",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6324729",
+      "cold"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Snow in Calgary, wind in Halifax",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "5913490",
+      "snow"
+     ],
+     [
+      "5913490",
+      "wind"
+     ],
+     [
+      "6324729",
+      "snow"
+     ],
+     [
+      "6324729",
+      "wind"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "storm coming for Vancouver Toronto Montreal Calgary Halifax",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "storm"
+     ],
+     [
+      "6167865",
+      "storm"
+     ],
+     [
+      "6077243",
+      "storm"
+     ],
+     [
+      "5913490",
+      "storm"
+     ],
+     [
+      "6324729",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "@someone.example.com check https://example.com/storm Vancouver storm incoming",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Snow storm hitting Calgary tonight, the whole city is shut down and nobody is going anywhere",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "5913490",
+      "snow"
+     ],
+     [
+      "5913490",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Toronto tornado warning, take shelter now",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6167865",
+      "storm"
+     ]
+    ],
+    "lang": "en",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Foggy morning in London",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NoPlace"
+   }
+  },
+  {
+   "text": "Paris in the rain, what could be better",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NoPlace"
+   }
+  },
+  {
+   "text": "Snow is beautiful",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NoPlace"
+   }
+  },
+  {
+   "text": "Just had lunch in Toronto, delicious and cheap",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NotWeather"
+   }
+  },
+  {
+   "text": "Great game last night in Calgary, what a finish",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NotWeather"
+   }
+  },
+  {
+   "text": "Vancouver is lovely at this time of year",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "en",
+    "dropped": "NotWeather"
+   }
+  },
+  {
+   "text": "Il y a beaucoup de neige à Montréal ce matin, la circulation est très difficile",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6077243",
+      "snow"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Orages violents sur Paris cet après-midi, restez à l'abri",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2988507",
+      "storm"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Canicule à Paris, il fait beaucoup trop chaud dans le métro",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2988507",
+      "heat"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Brouillard épais à Montréal ce matin, soyez prudents sur la route",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6077243",
+      "fog"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Inondations à Montréal-Nord après la pluie de cette nuit",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6077243",
+      "flood"
+     ],
+     [
+      "6077243",
+      "rain"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Londres sous la pluie aujourd'hui, comme d'habitude",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2643743",
+      "rain"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Tempête de neige à Halifax, restez à la maison ce soir",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6324729",
+      "snow"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Vent fort à Vancouver aujourd'hui, attention aux branches",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "wind"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Très froid ce matin à Toronto, moins vingt avec le vent",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6167865",
+      "cold"
+     ],
+     [
+      "6167865",
+      "wind"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "J'adore la poutine de Montréal, c'est le meilleur plat du monde",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "fr",
+    "dropped": "NotWeather"
+   }
+  },
+  {
+   "text": "Séisme ressenti à Vancouver cette nuit, tout le monde va bien",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "6173331",
+      "quake"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Paris sous la neige ce matin, c'est magnifique et très calme",
+   "langs": [
+    "fr"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2988507",
+      "snow"
+     ]
+    ],
+    "lang": "fr",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Mucho calor en Madrid hoy, más de cuarenta grados en la calle",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3117735",
+      "heat"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Lluvia fuerte en Ciudad de México esta tarde, las calles están inundadas",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3530597",
+      "rain"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Temblor en CDMX hace unos minutos, ¿lo sintieron en su casa?",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3530597",
+      "quake"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Ola de calor en París, qué locura de verano este año",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2988507",
+      "heat"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Nevada histórica en Madrid, la ciudad está completamente blanca",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3117735",
+      "snow"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Viento y tormenta en Londres hoy, no salgan de casa",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "2643743",
+      "wind"
+     ],
+     [
+      "2643743",
+      "storm"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Me encanta Madrid, la comida es increíble y la gente muy amable",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [],
+    "lang": "es",
+    "dropped": "NotWeather"
+   }
+  },
+  {
+   "text": "El frío en Madrid es insoportable esta mañana, hace tres grados",
+   "langs": [
+    "es"
+   ],
+   "expect": {
+    "events": [
+     [
+      "3117735",
+      "cold"
+     ]
+    ],
+    "lang": "es",
+    "dropped": null
+   }
+  },
+  {
+   "text": "Es schneit heute in Berlin, so ein schöner Schnee am Morgen",
+   "langs": [
+    "de"
+   ],
+   "expect": {
+    "events": [],
+    "lang": null,
+    "dropped": "UnknownLanguage"
+   }
+  },
+  {
+   "text": "東京は今日雨です",
+   "langs": [
+    "ja"
+   ],
+   "expect": {
+    "events": [],
+    "lang": null,
+    "dropped": "UnknownLanguage"
+   }
+  },
+  {
+   "text": "",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": null,
+    "dropped": "Empty"
+   }
+  },
+  {
+   "text": "   \n  ",
+   "langs": [
+    "en"
+   ],
+   "expect": {
+    "events": [],
+    "lang": null,
+    "dropped": "Empty"
+   }
+  }
+ ]
+}

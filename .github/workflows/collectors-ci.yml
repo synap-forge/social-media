@@ -1,0 +1,73 @@
+name: Collectors CI
+
+# Checks for the Rust collectors on every pull request that touches them. Nothing is built into an image or published
+# here; that is collectors-images.yml (CI and CD stay separate).
+#
+# The workspace is jobs/social-media in the workspace checkout; when it becomes its own repository this file belongs in
+# that repository's .github/workflows. The toolchain version is pinned in collectors/rust-toolchain.toml.
+
+on:
+  pull_request:
+    paths:
+      - 'collectors/**'
+      - 'data/**'
+      - '.github/workflows/collectors-ci.yml'
+  push:
+    branches: [main, master]
+    paths:
+      - 'collectors/**'
+      - 'data/**'
+      - '.github/workflows/collectors-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collectors-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: collectors
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: collectors
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy (warnings are errors)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Privacy check of the table definitions
+        working-directory: schemas
+        run: ./check-privacy.sh
+
+  deny:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Licences, advisories, banned crates and sources
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: collectors/Cargo.toml
+          command: check

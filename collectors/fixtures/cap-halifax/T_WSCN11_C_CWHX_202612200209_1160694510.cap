@@ -1,0 +1,466 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.1160694510.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-20T02:21:30-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <note>Service Notice – October 2026: The Environment and Climate Change Canada (ECCC) CAP Service undergoes changes from time to time as the business of alerting evolves. For Fall 2026, changes are expected to include... 1) Coastal flooding alerts will start to be issued in Northern Ontario (along the Hudson Bay/James Bay coast) and in Northern Quebec, 2) Time zones will be updated for Yukon, British Columbia, Alberta, Manitoba and Northwest Territories following the changes that are happening in Western Canada, 3) A new parameter will be available to represent the risk-colour of the alert in its previous state, 4) The event values are updated for the following alert types: Tropical Cyclone Statement, Marine Weather Advisory, Coastal Flooding Warning, and Coastal Flooding Statement, 5) the ECCC Signature Certificate of the CAP posted in Pelmorex NAADS feed is getting an update by end of November, 2026 and 6) other minor improvements and corrections. For more information on these changes: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/ | Notification de service – octobre 2026: Le service du PAC d’Environnement et Changement climatique Canada (ECCC) subit périodiquement des changements à mesure que le système d’alerte évolue. Pour l’automne 2026, il y aura des changements incluant... 1) Des alertes de submersion côtière commenceront à être émises dans le nord de l’Ontario (le long des côtes de la baie d’Hudson et de la baie James) ainsi que dans le nord du Québec, 2) Les fuseaux horaires seront mis à jour pour le Yukon, la Colombie-Britannique, l’Alberta, le Manitoba et les Territoires du Nord-Ouest afin de tenir compte des changements qui ont lieu dans l’Ouest canadien, 3) Un nouveau paramètre sera disponible afin de représenter la couleur de risque de l’alerte dans son état précédent, 4) Les valeurs d’événement seront mises à jour pour les types d’alertes suivants : bulletin sur les cyclones tropicaux, avis météorologique maritime, avertissement de submersion côtière et bulletin de submersion côtière, 5) Le certificat de signature d’ECCC pour le PAC, publié dans le flux NAADS de Pelmorex, sera mis à jour d’ici la fin novembre 2026 et 6) d’autres améliorations et corrections mineures. Pour plus d’informations sur ces changements: https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info@comm.collab.science.gc.ca/</note>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.2800539966.2026,2026-12-18T20:08:42-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.2547050424.2026,2026-12-19T02:27:40-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.0535289547.2026,2026-12-19T08:47:55-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.1669999052.2026,2026-12-19T14:47:17-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.3533158247.2026,2026-12-19T19:37:07-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Met</category>
+        <event>weather</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Minor</severity>
+        <certainty>Possible</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>weather</value>
+        </eventCode>
+        <effective>2026-12-20T02:21:30-00:00</effective>
+        <onset>2026-12-20T20:00:00-00:00</onset>
+        <expires>2026-12-20T18:21:30-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>special weather statement in effect</headline>
+        <description>
+Significant snowfall is possible.
+
+Locations: Antigonish County, Guysborough County, and Cape Breton.
+
+Potential snowfall amounts: 15 cm, with possibly 25 or more for parts of Cape Breton.
+
+Time span: beginning Sunday afternoon and tapering off Monday morning.
+
+Remarks: An intense area of low pressure is expected to pass well south of Nova Scotia Sunday night, but close enough to potentially give adverse weather conditions. A slight deviation in the track of the system could give more or less accumulations than currently suggested above. The snow will be wet and heavy as temperatures hover near the freezing mark. Additionally, strong northerlies gusting up to 80 km/h are likely to develop after midnight Sunday giving blowing snow over exposed areas.
+
+The public is advised to monitor future bulletins from Environment and Climate Change Canada. Warnings may be issued early Sunday morning.
+
+###
+
+Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to NSstorm@ec.gc.ca or post reports on social media using #NSStorm.
+</description>
+        <instruction/>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261220020944409/WS_11_71_CWHX/SPS/17254622985045470202612180506_WS_11_71_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25770 M:132092 C:151658</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>special weather statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Nova Scotia</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WS_11_71_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-21T14:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>Guysborough County</areaDesc>
+            <polygon>45.4331,-60.9758 45.4237,-61.0309 45.3914,-60.9236 45.2814,-60.8622 45.1838,-60.9938 45.107,-61.4506 45.0478,-61.5857 45.0425,-61.7678 44.8964,-61.986 44.8736,-62.0774 44.8728,-62.0801 44.9424,-62.1548 44.9739,-62.1647 44.9754,-62.1655 45.2704,-62.7118 45.2911,-62.6877 45.2947,-62.6235 45.3736,-62.0904 45.3941,-61.949 45.4868,-61.7299 45.5024,-61.733 45.525,-61.7374 45.6221,-61.5031 45.6492,-61.4371 45.6526,-61.4305 45.6335,-61.3951 45.5863,-61.3709 45.578,-61.3587 45.5429,-61.2879 45.5263,-61.2399 45.4331,-60.9758</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>013200</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1213</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Antigonish County</areaDesc>
+            <polygon>45.7523,-61.5339 45.737,-61.5101 45.6526,-61.4305 45.6492,-61.4371 45.6221,-61.5031 45.525,-61.7374 45.5024,-61.733 45.4868,-61.7299 45.3941,-61.949 45.3736,-62.0904 45.68,-62.2179 45.7216,-62.2353 45.7225,-62.2362 45.7713,-62.258 45.8059,-62.1991 45.8322,-62.1193 45.9157,-62.01 45.9379,-61.9324 45.921,-61.8682 45.8849,-61.828 45.8304,-61.8549 45.7202,-61.8213 45.6827,-61.7079 45.7321,-61.5969 45.7484,-61.5326 45.7523,-61.5339</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>013300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1214</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Richmond County</areaDesc>
+            <polygon>45.4331,-60.9758 45.5263,-61.2399 45.5429,-61.2879 45.578,-61.3587 45.5863,-61.3709 45.5953,-61.36 45.6675,-61.2321 45.7054,-61.1647 45.8719,-60.8436 45.8236,-60.6728 45.7243,-60.227 45.7019,-60.1574 45.6868,-60.1856 45.5051,-60.7011 45.5498,-60.8146 45.4477,-60.8902 45.4331,-60.9758</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014100</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1216</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Inverness County - south of Mabou</areaDesc>
+            <polygon>45.8719,-60.8436 45.7054,-61.1647 45.6675,-61.2321 45.5953,-61.36 45.5863,-61.3709 45.6335,-61.3951 45.6526,-61.4305 45.737,-61.5101 45.7523,-61.5339 45.9269,-61.591 45.9371,-61.6491 45.987,-61.68 46.0856,-61.5822 46.0985,-61.572 46.0971,-61.4829 46.1152,-61.0483 46.0016,-60.9766 46.0041,-60.9641 46.0478,-60.9256 46.0675,-60.8568 46.0638,-60.8098 46.0869,-60.7119 46.0663,-60.7214 45.9777,-60.789 45.8719,-60.8436</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014200</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218001</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Inverness County - Mabou and north</areaDesc>
+            <polygon>46.1152,-61.0483 46.0971,-61.4829 46.0985,-61.572 46.6132,-61.1594 47.1182,-60.7733 47.185,-60.4985 47.0263,-60.554 46.4987,-60.7422 46.1152,-61.0483</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215011</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Victoria County</areaDesc>
+            <polygon>46.1152,-61.0483 46.4987,-60.7422 47.0263,-60.554 47.185,-60.4985 47.3336,-60.3036 47.2684,-59.9993 46.6489,-60.2579 46.4569,-60.3868 46.4178,-60.3291 46.4135,-60.3228 46.4132,-60.3225 46.3958,-60.3274 46.2948,-60.4173 46.2258,-60.4991 46.1916,-60.5551 46.1338,-60.6021 46.0863,-60.6864 46.0869,-60.7119 46.0638,-60.8098 46.0675,-60.8568 46.0478,-60.9256 46.0041,-60.9641 46.0016,-60.9766 46.1152,-61.0483</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014400</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Sydney Metro and Cape Breton County</areaDesc>
+            <polygon>45.7019,-60.1574 45.7243,-60.227 45.8236,-60.6728 45.8719,-60.8436 45.9777,-60.789 46.0663,-60.7214 46.0869,-60.7119 46.0863,-60.6864 46.1338,-60.6021 46.1916,-60.5551 46.2258,-60.4991 46.2948,-60.4173 46.4178,-60.3291 46.4135,-60.3228 46.4132,-60.3225 46.3717,-60.2615 46.2072,-59.7641 45.9959,-59.6025 45.7051,-60.1514 45.7019,-60.1574</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014500</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1217</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218001</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Met</category>
+        <event>météo</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Minor</severity>
+        <certainty>Possible</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>weather</value>
+        </eventCode>
+        <effective>2026-12-20T02:21:30-00:00</effective>
+        <onset>2026-12-20T20:00:00-00:00</onset>
+        <expires>2026-12-20T18:21:30-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>bulletin météorologique spécial en vigueur</headline>
+        <description>
+Une bordée de neige est possible.
+
+Régions : le comté d'Antigonish, le comté de Guysborough et l'île du Cap-Breton.
+
+Accumulation possible de neige : 15 cm, voire possiblement 25 cm ou plus pour certaines parties de l'île du Cap-Breton.
+
+Période : à compter de dimanche après-midi et cessant peu à peu lundi matin.
+
+Remarques : une intense zone dépressionnaire devrait passer bien au sud de la Nouvelle-Écosse dimanche soir et dans la nuit de dimanche à lundi, mais suffisamment près pour occasionner potentiellement du mauvais temps. Une faible déviation de la trajectoire du système pourrait entraîner des accumulations plus ou moins importantes que ce qui est actuellement suggéré ci-dessus. La neige sera lourde et mouillée, car les températures oscilleront près du point de congélation. De plus, des vents forts du nord avec des rafales jusqu'à 80 km/h devraient se lever après minuit dimanche donnant de la poudrerie sur les endroits à découvert.
+
+On demande au public de surveiller les prochains bulletins d'Environnement et Changement climatique Canada. Des avertissements pourraient être émis tôt dimanche matin.
+
+###
+
+Veuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour signaler du temps violent, envoyez un courriel à meteoNS@ec.gc.ca ou publiez un message sur les réseaux sociaux en utilisant #NSMeteo.
+</description>
+        <instruction/>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261220020944409/WS_11_71_CWHX/SPS/17254622985045470202612180506_WS_11_71_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:25770 M:132092 C:151658</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>bulletin météorologique spécial</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Nouvelle-Écosse</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WS_11_71_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-21T14:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>comté de Guysborough</areaDesc>
+            <polygon>45.4331,-60.9758 45.4237,-61.0309 45.3914,-60.9236 45.2814,-60.8622 45.1838,-60.9938 45.107,-61.4506 45.0478,-61.5857 45.0425,-61.7678 44.8964,-61.986 44.8736,-62.0774 44.8728,-62.0801 44.9424,-62.1548 44.9739,-62.1647 44.9754,-62.1655 45.2704,-62.7118 45.2911,-62.6877 45.2947,-62.6235 45.3736,-62.0904 45.3941,-61.949 45.4868,-61.7299 45.5024,-61.733 45.525,-61.7374 45.6221,-61.5031 45.6492,-61.4371 45.6526,-61.4305 45.6335,-61.3951 45.5863,-61.3709 45.578,-61.3587 45.5429,-61.2879 45.5263,-61.2399 45.4331,-60.9758</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>013200</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1213</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>comté d'Antigonish</areaDesc>
+            <polygon>45.7523,-61.5339 45.737,-61.5101 45.6526,-61.4305 45.6492,-61.4371 45.6221,-61.5031 45.525,-61.7374 45.5024,-61.733 45.4868,-61.7299 45.3941,-61.949 45.3736,-62.0904 45.68,-62.2179 45.7216,-62.2353 45.7225,-62.2362 45.7713,-62.258 45.8059,-62.1991 45.8322,-62.1193 45.9157,-62.01 45.9379,-61.9324 45.921,-61.8682 45.8849,-61.828 45.8304,-61.8549 45.7202,-61.8213 45.6827,-61.7079 45.7321,-61.5969 45.7484,-61.5326 45.7523,-61.5339</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>013300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1214</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>comté de Richmond</areaDesc>
+            <polygon>45.4331,-60.9758 45.5263,-61.2399 45.5429,-61.2879 45.578,-61.3587 45.5863,-61.3709 45.5953,-61.36 45.6675,-61.2321 45.7054,-61.1647 45.8719,-60.8436 45.8236,-60.6728 45.7243,-60.227 45.7019,-60.1574 45.6868,-60.1856 45.5051,-60.7011 45.5498,-60.8146 45.4477,-60.8902 45.4331,-60.9758</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014100</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1216</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>comté d'Inverness - au sud de Mabou</areaDesc>
+            <polygon>45.8719,-60.8436 45.7054,-61.1647 45.6675,-61.2321 45.5953,-61.36 45.5863,-61.3709 45.6335,-61.3951 45.6526,-61.4305 45.737,-61.5101 45.7523,-61.5339 45.9269,-61.591 45.9371,-61.6491 45.987,-61.68 46.0856,-61.5822 46.0985,-61.572 46.0971,-61.4829 46.1152,-61.0483 46.0016,-60.9766 46.0041,-60.9641 46.0478,-60.9256 46.0675,-60.8568 46.0638,-60.8098 46.0869,-60.7119 46.0663,-60.7214 45.9777,-60.789 45.8719,-60.8436</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014200</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215002</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218001</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>comté d'Inverness - Mabou et au nord</areaDesc>
+            <polygon>46.1152,-61.0483 46.0971,-61.4829 46.0985,-61.572 46.6132,-61.1594 47.1182,-60.7733 47.185,-60.4985 47.0263,-60.554 46.4987,-60.7422 46.1152,-61.0483</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014300</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1215011</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>comté de Victoria</areaDesc>
+            <polygon>46.1152,-61.0483 46.4987,-60.7422 47.0263,-60.554 47.185,-60.4985 47.3336,-60.3036 47.2684,-59.9993 46.6489,-60.2579 46.4569,-60.3868 46.4178,-60.3291 46.4135,-60.3228 46.4132,-60.3225 46.3958,-60.3274 46.2948,-60.4173 46.2258,-60.4991 46.1916,-60.5551 46.1338,-60.6021 46.0863,-60.6864 46.0869,-60.7119 46.0638,-60.8098 46.0675,-60.8568 46.0478,-60.9256 46.0041,-60.9641 46.0016,-60.9766 46.1152,-61.0483</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014400</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>ville de Sydney et comté de Cap-Breton</areaDesc>
+            <polygon>45.7019,-60.1574 45.7243,-60.227 45.8236,-60.6728 45.8719,-60.8436 45.9777,-60.789 46.0663,-60.7214 46.0869,-60.7119 46.0863,-60.6864 46.1338,-60.6021 46.1916,-60.5551 46.2258,-60.4991 46.2948,-60.4173 46.4178,-60.3291 46.4135,-60.3228 46.4132,-60.3225 46.3717,-60.2615 46.2072,-59.7641 45.9959,-59.6025 45.7051,-60.1514 45.7019,-60.1574</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>014500</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1217</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1218001</value>
+            </geocode>
+        </area>
+    </info>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="Environment Canada">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+<Reference URI="">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+<DigestValue>3VfXiNmkylxq70tMgXyL+7oIBj2Hg/z3NSTdmUw1RSA=</DigestValue>
+</Reference>
+</SignedInfo>
+<SignatureValue>TZOFKAtcJmljhUsVkwC/rJvIusx6bVkFDdcoOKnIIvCpKJhYl/ETZs2j7tzcCyGW
+f6pqrmiKsljAfvCMLxAFgYRq3VbLWRh2QTqZSz6enJa+Rd3jhRIHclmQUmLQA+Hc
+UybHawxrgFoH55OtFsko4TmpQla+qz84thHZ7yK0gtIugpukPELnd2Xj14afZyFi
+4n5SYmnZ+5VgjwDyfYvsVyw+qtaZaFRbyE7jH3VlxC1yDaCU8MLI/F3oFZSmmFcw
+Qk0wMge2mCL9GM58KuQboW/8XT1YlTbj2lYMh3+jSgtyGPX6w/VJa25Ma1fTFGrv
+AFVvmH9dpnS3n1hfCd9pPw==</SignatureValue>
+<KeyInfo>
+<X509Data>
+<X509Certificate>MIIHKzCCBZOgAwIBAgIQNAFRsb4gLI+2sA0l/8pZqjANBgkqhkiG9w0BAQsFADBR
+MQswCQYDVQQGEwJDQTEYMBYGA1UEChMPRW50cnVzdCBMaW1pdGVkMSgwJgYDVQQD
+Ex9FbnRydXN0IE9WIFRMUyBJc3N1aW5nIFJTQSBDQSAyMB4XDTI2MTAyNjAwMDAw
+MFoXDTI3MDUxMjIzNTk1OVowWjELMAkGA1UEBhMCQ0ExEDAOBgNVBAgTB09udGFy
+aW8xHzAdBgNVBAoTFlNoYXJlZCBTZXJ2aWNlcyBDYW5hZGExGDAWBgNVBAMMDyou
+d2VhdGhlci5nYy5jYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOBU
+CKxFfBKqWf0Gp5w1qMUoBTFdfcV3kTrGm2WNo6569QGd+/1VJQ1s+JGoej4piZgl
+PeO7p/p8vNwYt9xs7DuvbEDT8vWqnKACxvhYtt4WUeYu9k/Kp3+ywwCsP0e7vJSl
+MW/ZyK3KYU01+XRQ4ojVGtIZe+YWo/dWCIJpl7+dnQaLqVhbvwhjC654Uc2pQRFh
+xAAvIfsaQSMvwnW9iuF01D1N7xcFPrUl6CkT+C50eWyHRwGcdlLl4w7mOiYO6Zn7
+AQePeF/zwps3FxLzhiVMLI1LDuAJE4vBLr1fWnKdw/qclNWjq8OdCgIpYLR3XPqK
+EEHveBMrqFQstPO3mzsCAwEAAaOCA3QwggNwMB8GA1UdIwQYMBaAFBfRrwB0+VX7
+UjfYhHYLWxKKUFrFMB0GA1UdDgQWBBQuejyNEVdJTGEvAsC900V8Xjr2yjAOBgNV
+HQ8BAf8EBAMCBaAwDAYDVR0TAQH/BAIwADATBgNVHSUEDDAKBggrBgEFBQcDATAT
+BgNVHSAEDDAKMAgGBmeBDAECAjBFBgNVHR8EPjA8MDqgOKA2hjRodHRwOi8vY3Js
+LnNlY3RpZ28uY29tL0VudHJ1c3RPVlRMU0lzc3VpbmdSU0FDQTIuY3JsMHUGCCsG
+AQUFBwEBBGkwZzBABggrBgEFBQcwAoY0aHR0cDovL2NydC5zZWN0aWdvLmNvbS9F
+bnRydXN0T1ZUTFNJc3N1aW5nUlNBQ0EyLmNydDAjBggrBgEFBQcwAYYXaHR0cDov
+L29jc3Auc2VjdGlnby5jb20wgZ0GA1UdEQSBlTCBkoIPKi53ZWF0aGVyLmdjLmNh
+ghMqLmFscGhhLm1ldGVvLmdjLmNhghUqLmFscGhhLndlYXRoZXIuZ2MuY2GCEiou
+YmV0YS5tZXRlby5nYy5jYYIUKi5iZXRhLndlYXRoZXIuZ2MuY2GCDSoubWV0ZW8u
+Z2MuY2GCC21ldGVvLmdjLmNhgg13ZWF0aGVyLmdjLmNhMIIBhgYKKwYBBAHWeQIE
+AgSCAXYEggFyAXAAfQBZbmwzhpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAA
+AaF4L52gAAgAAAUAFWDv4QQDAEYwRAIgObjWeo/DhGW5D+Z+3hQ543dPGxaUbTlw
++mPU8yhMdo4CIGjTJC+UZqWUFNcrRQ3K6af0dfbeUBSSRyaYKV/ItxBrAHcAHJ9o
+LOn68EVpUPgbloqH3dsyENhM5siy44JSSsTPWZ8AAAGheC+fGwAABAMASDBGAiEA
+o8DNlQyRPfiNoBUZ+l/UPolllRUInl3hMXpAGTEzyFECIQC+s1jBIlppRwCwggX7
+90zlF5qJmWOe462AqsLrcMa1OgB2AGBMmq96f3dfAdQG/JINyJnrCxx9+MlSG/r6
+F3c7l4vJAAABoXgvn5sAAAQDAEcwRQIhAKmEan7nnZPoKM0bXTEt7y1yM4bDNtBm
+wABEPUQlMENSAiBGRBwT1LxUJ9kBbZpB5s1+6Gf0hR663Es/w0QdYUkZFDANBgkq
+hkiG9w0BAQsFAAOCAYEAQqcG2FeC9kZx5++mCja5Z4UwCHnd+TlSiETBoepv7UzT
+RxqeNUgDq3Y7NSC5cOH8NqUelR4AoTUOE++NUDFDq9mxppMq2thBXWtYAdU2D3ui
+u9hmVHnzu3gZzSWVSjNT6bw98pqNz3bkfgjOvP/972E5hPUpFGrmGQAGDnMCyGog
+KpaR8dz8VaoDSwGB/Qp9j8nrxybR94aD8OyInNFeTgWbCm6jBH5StMgx2rFWTxC0
+f2Bxl45Y25oXQx7HO0sg/G3qCH6BvpyPZ+EEhPe/N/0dxIYEflYIRA12KVwK8soQ
+RI3b1EciBu53MMyUA39hNzaSbUJi5pDMMzQCco82oVfapUH7IM5KzV6x4S79zEnB
+Krkgb2E1nk5QsdGHjqFfdEk00xR827EJxtCknFhln1ePnG/+1gi9cL/hwhzEfZEM
+mvY30wEGu0Y2tf6jpK/T/JjJPVAuz/UKngNkjS7b8zCROxObTAoJMe3e1geF2hVL
+G9ltinnHlVDQgEHwzHFG</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></alert>
