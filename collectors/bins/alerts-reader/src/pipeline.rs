@@ -5,6 +5,7 @@ use crate::cap;
 use crate::source::{self, Job};
 use crate::tracker::{Outcome, Skip, Tracker};
 use collector_runtime::{ShutdownToken, Stats};
+use cursor_store::CursorNotes;
 use event_model::Timestamp;
 use fluss_writer::{Record, Writer};
 use std::time::Duration;
@@ -28,6 +29,8 @@ pub struct Pipeline {
     pub settings: Settings,
     pub places: Vec<Place>,
     pub tracker: Tracker,
+    /// Told the publication time (milliseconds) of every file handled, so a restart can catch up from there.
+    pub notes: Option<CursorNotes>,
 }
 
 /// What one file did, for logging and tests.
@@ -46,7 +49,13 @@ impl Pipeline {
             settings,
             places,
             tracker: Tracker::new(),
+            notes: None,
         }
+    }
+
+    pub fn with_notes(mut self, notes: CursorNotes) -> Self {
+        self.notes = Some(notes);
+        self
     }
 
     /// Parses one message and sends its events. Never fails: a bad message is reported and skipped.
@@ -112,6 +121,13 @@ impl Pipeline {
         stats.read(1);
         if !report.unreadable {
             stats.success();
+            // Only a file that was read counts as progress; the cursor keeps the newest publication time.
+            if let (Some(notes), Some(at)) = (
+                &self.notes,
+                source::file_minute(name).and_then(source::timestamp_of_minute),
+            ) {
+                notes.note(at.as_millis());
+            }
         }
         tracing::info!(
             cap_file = name,
@@ -427,5 +443,88 @@ mod tests {
         )
         .await;
         assert_eq!(empty, Ok(vec![]));
+    }
+    #[tokio::test]
+    async fn the_publication_time_of_handled_files_is_noted_and_a_restart_reads_only_newer_files() {
+        use cursor_store::{CursorKeeper, MemoryStore};
+        // Two files of one day, 03:18 and 04:30 UTC, in the listing and as downloads.
+        let older = "T_WWCN16_C_CWHX_202612190318_1.cap";
+        let newer = "T_WWCN16_C_CWHX_202612190430_2.cap";
+        let day = "/today/alerts/cap/20261219/";
+        let (base, _) = mock(vec![
+            (day.to_string(), "<a href=\"CWHX/\">CWHX/</a>".to_string()),
+            (
+                format!("{day}CWHX/"),
+                "<a href=\"03/\">03/</a><a href=\"04/\">04/</a>".to_string(),
+            ),
+            (
+                format!("{day}CWHX/03/"),
+                format!("<a href=\"{older}\">{older}</a>"),
+            ),
+            (
+                format!("{day}CWHX/04/"),
+                format!("<a href=\"{newer}\">{newer}</a>"),
+            ),
+            (format!("{day}CWHX/03/{older}"), fixture(EARLY)),
+            (format!("{day}CWHX/04/{newer}"), fixture(EARLY)),
+        ])
+        .await;
+        let (_shutdown, token) = Shutdown::new();
+        let listing = format!("{base}/today/alerts/cap/");
+        let at = |m| source::timestamp_of_minute(m).unwrap();
+
+        // Run 1: the whole window. Both files are handled; the cursor ends at the newer file's time.
+        let (keeper, notes) = CursorKeeper::new(MemoryStore::new(), "alerts").unwrap();
+        let (w, task, _sink) = writer();
+        let mut first = pipeline(&base).with_notes(notes.clone());
+        let stats = Stats::new("t", None);
+        let files = source::catch_up_files(
+            &first.client,
+            &listing,
+            at(202_612_190_300),
+            at(202_612_190_500),
+            &token,
+        )
+        .await
+        .unwrap();
+        assert_eq!(files.len(), 2, "{files:?}");
+        for file in &files {
+            first.handle_file(file, &w, &stats, &token).await;
+        }
+        drop(w);
+        task.await.unwrap();
+        assert_eq!(
+            notes.newest(),
+            Some(at(202_612_190_430).as_millis()),
+            "the newest publication time is kept"
+        );
+        drop(keeper);
+
+        // Run 2 (a restart): the catch-up starts at the saved time minus a 10-minute overlap and finds only the newer file.
+        let since = crate::catch_up_start(
+            Some(cursor_store::Cursor {
+                value: notes.newest().unwrap(),
+                updated_at: Timestamp::from_millis(0),
+            }),
+            at(202_612_190_500),
+            Duration::from_secs(6 * 3600),
+            Duration::from_secs(10 * 60),
+        );
+        assert_eq!(since, at(202_612_190_420));
+        let again = source::catch_up_files(
+            &pipeline(&base).client,
+            &listing,
+            since,
+            at(202_612_190_500),
+            &token,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            again.len(),
+            1,
+            "only the file inside the overlap: {again:?}"
+        );
+        assert!(again[0].ends_with(newer));
     }
 }

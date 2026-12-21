@@ -41,8 +41,8 @@ name = "alerts-reader"
 version = "0.1.0"
 dependencies = [
  "collector-runtime",
+ "cursor-store",
  "event-model",
- "extractor",
  "fluss-writer",
  "futures-lite 2.7.0",
  "lapin",
@@ -2537,9 +2537,16 @@ dependencies = [
 name = "quake-poller"
 version = "0.1.0"
 dependencies = [
+ "collector-runtime",
+ "cursor-store",
  "event-model",
  "extractor",
  "fluss-writer",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
  "watchlist",
 ]
 
@@ -3955,12 +3962,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "watchlist-loader"
+version = "0.1.0"
+dependencies = [
+ "collector-runtime",
+ "fluss-rs",
+ "tokio",
+ "tracing",
+ "watchlist",
+]
+
+[[package]]
 name = "weather-poller"
 version = "0.1.0"
 dependencies = [
  "collector-runtime",
  "event-model",
- "extractor",
  "fluss-writer",
  "reqwest",
  "serde",

@@ -25,6 +25,8 @@ python3 -I data/tools/import_geonames.py path/to/cities15000.txt            # wr
 
 `data/tools/import_geonames.py` picks the places (the numbers at the top of the script are the knobs) and stops when a name is shared by two places or is an ordinary word (Nice, Phoenix) without an entry in `data/tools/overrides.json`. In `overrides.json`: `exclude` drops a place by GeoNames id, `aliases` adds extra names (a bare string, or an object with `text`, `lang` and `context`), `disambiguate` gives each of two same-named places its own conditional alias, and `ordinary_words_ok` accepts a name that is only an ordinary word to the dictionary check (Bangkok). Then run `cargo test -p watchlist`: `tests/real_data.rs` checks that the file loads, that the two Londons are told apart and that every place is found by its name.
 
+After a change of `places.json`, load it into Fluss for the Flink enricher with `watchlist-loader` (see `collectors/README.md`; use `--prune` when a place was removed).
+
 ## `watchlist/places.json`
 
 ```json

@@ -13,8 +13,9 @@ Implements the **Collectors** container. Reads public sources, extracts topic, c
 | `alerts-reader` | binary | Alerts reader (Environment Canada CAP) |
 | `weather-poller` | binary | Open-Meteo poller |
 | `quake-poller` | binary | USGS poller |
+| `watchlist-loader` | binary | One-shot: writes `data/watchlist` into the Fluss `watchlist` table for the Flink enricher |
 
-`quake-poller` is still a stub (task #343). The other three binaries, the libraries and the tests are done.
+All four collector binaries, the libraries and the tests are done.
 
 ## Checks
 
@@ -61,9 +62,22 @@ Common: `FLUSS_BOOTSTRAP` (required), `FLUSS_DATABASE` (default `social`), `DATA
 - `jetstream-reader`: `JETSTREAM_URLS`, `CURSOR_STORE` (`fluss`, `file`, `none`), `CURSOR_OVERLAP_SECONDS`,
   `CURSOR_MAX_AGE_MINUTES`, `IDLE_TIMEOUT_SECONDS`, `STATE_DIR`.
 - `alerts-reader`: `AMQP_URI`, `AMQP_EXCHANGE`, `AMQP_TOPIC`, `AMQP_QUEUE`, `CAP_LISTING_BASE`, `CAP_FALLBACK_BASE`,
-  `CATCHUP_HOURS`, `CATCHUP_INTERVAL_MINUTES`.
+  `CATCHUP_HOURS`, `CATCHUP_INTERVAL_MINUTES`, and for restarts `CURSOR_STORE` (`fluss`, `file`, `none`),
+  `CURSOR_OVERLAP_MINUTES` (default 30), `CURSOR_SAVE_SECONDS`, `STATE_DIR`: it keeps the publication time of the newest
+  handled file (cursor source `alerts`) and, after a restart, catches up from there minus the overlap instead of
+  replaying the whole `CATCHUP_HOURS` window. Files inside the overlap are read again, so a restart can repeat the alerts
+  of the last overlap minutes in `alerts` (the `_latest` upserts are harmless).
 - `weather-poller`: `OPEN_METEO_URL`, `POLL_INTERVAL_SECONDS` (default from `data/thresholds`), `BATCH_SIZE`,
   `MAX_CALLS_PER_DAY`.
+
+- `quake-poller`: `FEED_URL` (default the USGS "past hour" summary feed), `POLL_INTERVAL_SECONDS` (default `quake_poll_seconds`
+  from `data/thresholds`, at least 30), `HTTP_TIMEOUT_SECONDS`, `RETRIES`, and for restarts `CURSOR_STORE` (`fluss`, `file`,
+  `none`), `CURSOR_OVERLAP_SECONDS` (default 120), `CURSOR_SAVE_SECONDS`, `STATE_DIR`. It asks with `If-Modified-Since` and
+  writes new and revised earthquakes; see `../docs/spikes/usgs.md`.
+- `watchlist-loader` (runs once and exits; no health endpoint): the common settings above (`FLUSS_BOOTSTRAP`,
+  `FLUSS_DATABASE`, `DATA_DIR`), and the flags `--prune` (also remove rows of places no longer in the file; refuses an empty
+  file) and `--dry-run` (only count). Rows that already match are skipped, so a second run writes nothing. Run it after every
+  change of `data/watchlist/`. Like the other binaries it needs to run inside the cluster (Fluss brokers are not reachable from outside).
 
 Privacy: post text, handles and DIDs are never stored or logged (`../docs/privacy.md`); `crates/collector-runtime/tests/log_privacy.rs`
 checks every logging call.

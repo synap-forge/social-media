@@ -9,7 +9,6 @@ publish.workspace = true
 
 [dependencies]
 event-model.workspace = true
-extractor.workspace = true
 watchlist.workspace = true
 fluss-writer.workspace = true
 collector-runtime.workspace = true

@@ -11,6 +11,7 @@ members = [
     "bins/alerts-reader",
     "bins/weather-poller",
     "bins/quake-poller",
+    "bins/watchlist-loader",
     "tools/e2e-replay",
 ]
 

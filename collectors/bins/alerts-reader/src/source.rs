@@ -88,6 +88,26 @@ pub fn file_minute(name: &str) -> Option<u64> {
         .ok()
 }
 
+/// The time (UTC, to the minute) that a `YYYYMMDDHHMM` number from a file name stands for. `None` for an impossible one.
+pub fn timestamp_of_minute(minute: u64) -> Option<Timestamp> {
+    let (date, hour, min) = (minute / 10_000, (minute / 100) % 100, minute % 100);
+    let (year, month, day) = ((date / 10_000) as i64, (date / 100) % 100, date % 100);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || min > 59 {
+        return None;
+    }
+    // Days since 1970-01-01 from a civil date (Howard Hinnant's algorithm, the inverse of `utc_parts`).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month as i64 + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    Some(Timestamp::from_millis(
+        (days * 86_400 + hour as i64 * 3_600 + min as i64 * 60) * 1_000,
+    ))
+}
+
 /// `(YYYYMMDD, HH, YYYYMMDDHHMM)` of a time, in UTC.
 pub fn utc_parts(t: Timestamp) -> (u64, u64, u64) {
     let secs = t.as_millis().div_euclid(1000);
@@ -261,16 +281,16 @@ pub async fn catch_up_files(
     Ok(found.into_iter().map(|(_, url)| url).collect())
 }
 
-/// Asks for a catch-up at start (the last `lookback`) and then every `interval`, whether or not the broker works.
-/// The listing is the safety net: it finds files the AMQP feed missed or never delivered. The tracker drops repeats.
+/// Asks for a catch-up at start (everything since `first_since`) and then every `interval`, whether or not the broker
+/// works. The listing is the safety net: it finds files the AMQP feed missed or never delivered. The tracker drops
+/// repeats within one run; across a restart `first_since` (the saved cursor minus the overlap) limits them.
 pub async fn catch_up_ticker(
     jobs: mpsc::Sender<Job>,
     shutdown: ShutdownToken,
-    lookback: Duration,
+    first_since: Timestamp,
     interval: Duration,
 ) {
-    let mut since =
-        Timestamp::from_millis(Timestamp::now().as_millis() - lookback.as_millis() as i64);
+    let mut since = first_since;
     loop {
         let started = Timestamp::now();
         if jobs.send(Job::CatchUp { since }).await.is_err() {
@@ -490,6 +510,27 @@ mod tests {
         );
         assert_eq!(file_minute("README.md"), None);
         assert_eq!(file_minute("T_X_1234.cap"), None);
+    }
+
+    #[test]
+    fn a_file_minute_converts_to_a_time_and_back() {
+        for t in [
+            0i64,
+            1_709_208_000_000, // 2024-02-29T12:00Z, a leap day
+            1_797_710_040_000, // 2026-12-19T19:54Z
+            4_102_444_740_000, // 2099-12-31T23:59Z
+        ] {
+            let (_, _, minute) = utc_parts(Timestamp::from_millis(t));
+            assert_eq!(
+                timestamp_of_minute(minute).unwrap().as_millis(),
+                t,
+                "{minute}"
+            );
+        }
+        assert_eq!(timestamp_of_minute(202_613_011_200), None, "month 13");
+        assert_eq!(timestamp_of_minute(202_612_192_460), None, "minute 60");
+        assert_eq!(timestamp_of_minute(202_612_192_400), None, "hour 24");
+        assert_eq!(timestamp_of_minute(202_612_000_000), None, "day 0");
     }
 
     #[test]

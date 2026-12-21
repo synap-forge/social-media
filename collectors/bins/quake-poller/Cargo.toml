@@ -12,3 +12,10 @@ event-model.workspace = true
 extractor.workspace = true
 watchlist.workspace = true
 fluss-writer.workspace = true
+collector-runtime.workspace = true
+cursor-store.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util"] }
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }

@@ -1,0 +1,15 @@
+[package]
+name = "watchlist-loader"
+description = "Writes the places of data/watchlist into the Fluss watchlist table, once, for the Flink enricher."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+watchlist.workspace = true
+collector-runtime.workspace = true
+fluss-rs.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+tracing.workspace = true

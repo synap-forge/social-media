@@ -58,8 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # quake-poller joins this list (and the two loops in the publish job) when task #343 gives it a main().
-        bin: [jetstream-reader, alerts-reader, weather-poller]
+        bin: [jetstream-reader, alerts-reader, weather-poller, quake-poller]
         platform: [linux/amd64, linux/arm64]
         include:
           - { platform: linux/amd64, runner: ubuntu-24.04, arch: amd64 }
@@ -159,7 +158,7 @@ jobs:
           set -euo pipefail
           : > record.json
           echo '{"version": "'"$VERSION"'", "images": {}}' > record.json
-          for bin in jetstream-reader alerts-reader weather-poller; do
+          for bin in jetstream-reader alerts-reader weather-poller quake-poller; do
             image="$REGISTRY/social-media-$bin"
             if docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
               echo "::error::$image:$VERSION already exists; tags are immutable. Pick a new image-version."; exit 1
@@ -179,7 +178,7 @@ jobs:
 
       - name: Check that both platforms are in every published index
         run: |
-          for bin in jetstream-reader alerts-reader weather-poller; do
+          for bin in jetstream-reader alerts-reader weather-poller quake-poller; do
             platforms=$(docker buildx imagetools inspect "$REGISTRY/social-media-$bin:$VERSION" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
             for want in linux/amd64 linux/arm64; do
               grep -q "$want" <<<"$platforms" || { echo "::error::$bin is missing $want ($platforms)"; exit 1; }

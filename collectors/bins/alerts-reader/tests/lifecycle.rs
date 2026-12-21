@@ -71,6 +71,7 @@ fn good_env() -> Vec<(&'static str, String)> {
         ("FLUSS_BOOTSTRAP", "127.0.0.1:1".into()),
         ("DATA_DIR", data_dir().display().to_string()),
         ("HEALTH_ADDR", "127.0.0.1:0".into()),
+        ("CURSOR_STORE", "none".into()),
         ("AMQP_URI", "amqp://127.0.0.1:1/%2f".into()), // nothing listens there
         (
             "CAP_LISTING_BASE",
