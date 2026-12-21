@@ -1,0 +1,62 @@
+# quake-poller (Tasklane #343, deployed by #369): polls the USGS earthquake feed about once a minute and writes `quakes`.
+# It joins the soak namespace when image 0.1.1 is published. Replace the all-zero digest below with the index digest of
+# `social-media-quake-poller` from the release record (see README.md), then apply. With the placeholder the pod stays in
+# ImagePullBackOff and does no harm.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quake-poller
+  namespace: collectors
+  labels:
+    app.kubernetes.io/name: quake-poller
+    app.kubernetes.io/part-of: social-media-soak
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one poller at a time
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: quake-poller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: quake-poller
+        app.kubernetes.io/part-of: social-media-soak
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: quake-poller
+          image: ghcr.io/synap-forge/social-media-quake-poller@sha256:0000000000000000000000000000000000000000000000000000000000000000 # REPLACE with the 0.1.1 index digest from the release record
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: collectors-common
+          env:
+            - name: CURSOR_STORE
+              value: fluss
+          ports:
+            - name: health
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /readyz, port: health }
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: health }
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

@@ -51,6 +51,10 @@ cd ..    # jobs/social-media is the build context
 podman build -f collectors/Dockerfile --build-arg BIN=jetstream-reader -t social-media-jetstream-reader:dev .
 ```
 
+All five binaries have an image (`jetstream-reader`, `alerts-reader`, `weather-poller`, `quake-poller`, and the one-shot
+`watchlist-loader`, which runs as a Kubernetes Job; its smoke test checks that it fails fast without Fluss instead of
+waiting for `/metrics`). The places are baked into the image, so a new `data/watchlist` needs a new image version.
+
 `.github/workflows/collectors-ci.yml` runs the checks on pull requests; `collectors-images.yml` builds both platforms
 natively and, only when `publish` is ticked on the default branch, publishes by digest with a release record.
 

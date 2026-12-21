@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bin: [jetstream-reader, alerts-reader, weather-poller, quake-poller]
+        bin: [jetstream-reader, alerts-reader, weather-poller, quake-poller, watchlist-loader]
         platform: [linux/amd64, linux/arm64]
         include:
           - { platform: linux/amd64, runner: ubuntu-24.04, arch: amd64 }
@@ -83,6 +83,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.bin }}-${{ matrix.arch }}
 
       - name: Smoke test (starts, answers /metrics, not ready without Fluss, stops cleanly on SIGTERM)
+        if: ${{ matrix.bin != 'watchlist-loader' }}
         run: |
           id=$(docker run -d --read-only --user 65532:65532 -p 18080:8080 \
             -e FLUSS_BOOTSTRAP=127.0.0.1:1 -e JETSTREAM_URLS=ws://127.0.0.1:1/subscribe \
@@ -99,6 +100,22 @@ jobs:
           docker stop -t 15 "$id" >/dev/null
           exit_code=$(docker inspect -f '{{.State.ExitCode}}' "$id")
           if [[ "$exit_code" != 0 ]]; then docker logs "$id"; echo "::error::exit code $exit_code after SIGTERM"; exit 1; fi
+
+      # watchlist-loader runs once and exits (a Kubernetes Job): no health endpoint to wait for. It must read the places
+      # baked into the image, fail fast and clearly when Fluss is unreachable (exit code 1), and run as a non-root user on
+      # a read-only root file system.
+      - name: Smoke test for the one-shot loader (reads the places, fails fast without Fluss)
+        if: ${{ matrix.bin == 'watchlist-loader' }}
+        run: |
+          set +e
+          out=$(docker run --rm --read-only --user 65532:65532 \
+            -e FLUSS_BOOTSTRAP=127.0.0.1:1 -e FLUSS_DATABASE=smoke \
+            smoke/${{ matrix.bin }}:${{ matrix.arch }} --dry-run 2>&1)
+          code=$?
+          set -e
+          echo "$out" | tail -5
+          [[ "$code" == 1 ]] || { echo "::error::expected exit code 1 without Fluss, got $code"; exit 1; }
+          grep -q "cannot reach the watchlist table" <<<"$out" || { echo "::error::the loader did not fail on the Fluss connection"; exit 1; }
 
       - name: Log in to GHCR
         if: ${{ inputs.publish }}
@@ -158,7 +175,7 @@ jobs:
           set -euo pipefail
           : > record.json
           echo '{"version": "'"$VERSION"'", "images": {}}' > record.json
-          for bin in jetstream-reader alerts-reader weather-poller quake-poller; do
+          for bin in jetstream-reader alerts-reader weather-poller quake-poller watchlist-loader; do
             image="$REGISTRY/social-media-$bin"
             if docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
               echo "::error::$image:$VERSION already exists; tags are immutable. Pick a new image-version."; exit 1
@@ -178,7 +195,7 @@ jobs:
 
       - name: Check that both platforms are in every published index
         run: |
-          for bin in jetstream-reader alerts-reader weather-poller quake-poller; do
+          for bin in jetstream-reader alerts-reader weather-poller quake-poller watchlist-loader; do
             platforms=$(docker buildx imagetools inspect "$REGISTRY/social-media-$bin:$VERSION" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
             for want in linux/amd64 linux/arm64; do
               grep -q "$want" <<<"$platforms" || { echo "::error::$bin is missing $want ($platforms)"; exit 1; }

@@ -1,4 +1,4 @@
-# 24-hour soak run of jetstream-reader, alerts-reader and weather-poller on K3s (Tasklane #352, for #341, #344 and #342).
+# 24-hour soak run of jetstream-reader, alerts-reader and weather-poller (quake-poller and the loader Job: see quake-poller.yaml, watchlist-loader-job.yaml) on K3s (Tasklane #352, for #341, #344 and #342).
 # Images are the 0.1.0 release (#346) pinned by index digest; the index holds linux/amd64 and linux/arm64.
 # Writes to the Fluss database `soak`, not `social`. See README.md for the order of steps.
 apiVersion: v1

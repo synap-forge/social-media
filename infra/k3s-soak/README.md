@@ -45,3 +45,34 @@ kubectl delete namespace collectors
 ```
 
 The `soak` database stays until it is dropped on purpose (`DROP DATABASE soak CASCADE`).
+
+## Image 0.1.1: quake-poller and the watchlist loader (#369)
+
+`quake-poller.yaml` and `watchlist-loader-job.yaml` are separate files because their images do not exist until
+version 0.1.1 is published. Both carry an all-zero placeholder digest on purpose (the pod then stays in
+`ImagePullBackOff`). `soak.yaml` still pins 0.1.0 for the three running services; `alerts-reader` 0.1.1 also contains the
+restart fix from #351, so move the other three to 0.1.1 only after the current 24-hour run has been read out.
+
+1. Publish: GitHub, Actions, "Collectors images", run with `image-version` 0.1.1 and `publish` ticked (from `main`).
+2. Take the `index` digests from the `release-record-0.1.1` artifact and put them into the two files:
+
+   ```bash
+   cd jobs/social-media/infra/k3s-soak
+   sed -i '' 's/sha256:0\{64\}/sha256:<quake-poller index digest>/' quake-poller.yaml
+   sed -i '' 's/sha256:0\{64\}/sha256:<watchlist-loader index digest>/' watchlist-loader-job.yaml
+   ```
+
+   (or edit the line by hand; the digest must start with `sha256:` and have 64 hex characters).
+3. Check, then apply:
+
+   ```bash
+   kubectl apply --dry-run=server -f quake-poller.yaml -f watchlist-loader-job.yaml
+   kubectl apply -f quake-poller.yaml
+   kubectl apply -f watchlist-loader-job.yaml
+   kubectl -n collectors logs job/watchlist-loader      # expect: created=115 (first run), then 0 changes
+   ```
+
+The loader writes to the database in `collectors-common` (`soak`). Its log shows counts only. Running it again after a
+change of `data/watchlist/` needs a new image version (the places are baked in); delete the finished Job first
+(`kubectl -n collectors delete job watchlist-loader`).
+
