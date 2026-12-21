@@ -7,7 +7,7 @@ Public real-time demo that compares Bluesky chatter with official alerts and mea
 | [`collectors/`](collectors/) | Collectors | Rust Cargo workspace, one binary per source plus `watchlist-loader`. Built, tested and soaking on K3s. |
 | [`schemas/`](schemas/) | Fluss table definitions shared by all components | Fluss DDL, with a privacy check. Deployed. |
 | [`data/`](data/) | Watchlist, keywords and thresholds shared by collectors and Flink | JSON data files. 115 places. |
-| [`infra/`](infra/) | Deployment | `k3s-soak/` manifests for the 24-hour test. The demo's own deployment is not decided yet (Compose or K3s, #347). |
+| [`infra/`](infra/) | Deployment | `k3s-soak/` manifests for the 24-hour test. The demo's own deployment on K3s is task #370. |
 | [`flink-query-service/`](flink-query-service/) | Flink Query Service | Java, REST. Source exists, not yet built or run against the platform (#359). |
 | [`live-api/`](live-api/) | none in the model | Empty. Stays or goes with decision #361. |
 | [`web/`](web/) | Dashboard | Empty. Next.js (#362, #363). |

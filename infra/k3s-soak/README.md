@@ -1,7 +1,7 @@
 # K3s soak run (Tasklane #352)
 
 A 24-hour run of `jetstream-reader`, `alerts-reader` and `weather-poller` from the published `0.1.0` images (#346), to finish the last
-step of #341 and #344. It is a test, not the demo's deployment (that decision is #347). The images are pinned by index
+step of #341 and #344. It is a test, not the demo's deployment (that is #370). The images are pinned by index
 digest in `soak.yaml`; change them only from a release record.
 
 Everything writes to the Fluss database **`soak`**, so `social` stays clean.

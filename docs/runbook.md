@@ -1,6 +1,6 @@
 # Runbook
 
-Operating notes for the maintainer. They describe what exists today: the collectors on K3s (the 24-hour soak, `infra/k3s-soak/`). Where the demo's own deployment is not decided (Docker Compose or K3s, #347), the text says so.
+Operating notes for the maintainer. They describe what exists today: the collectors on K3s (the 24-hour soak, `infra/k3s-soak/`). The demo's own deployment on K3s (database `social`) is task #370; until then the same steps apply with the soak manifests.
 
 ## What runs
 
@@ -64,5 +64,5 @@ The resume points are in the Fluss table `cursors` (`CURSOR_STORE=fluss`): the J
 ## Known limits
 
 - Flink batch reads of Fluss primary-key tables fail once a snapshot exists (platform task #349; tracked here as #353). Log tables are fine.
-- The production deployment (Compose or K3s) and the public edge are not decided (#347, #367).
+- The demo's own deployment (#370) and the public edge (#367) are not done yet.
 - The privacy rules and the checks that enforce them: [privacy.md](privacy.md).

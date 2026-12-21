@@ -14,10 +14,12 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
     //     network and trusts one bearer token held in the Next.js server environment. The route
     //     handlers own the SQL templates and check place IDs against the watchlist, so visitors
     //     never send SQL. The service still checks that each statement is a single query.
-    //  5. Environment Canada alerts can be consumed through AMQP (otherwise poll the alerts API).
-    //  6. Open-Meteo free API terms allow this use (non-commercial, attribution required).
-    //  7. fluss-rs (first release, 0.1.0) covers what the collectors need and matches the pinned
-    //     Fluss server version. Fallback: the Java client; only technology labels would change.
+    //  5. Environment Canada alerts can be consumed through AMQP (proven, docs/spikes/ec-alerts.md).
+    //  6. Open-Meteo free API terms allow this use (non-commercial, attribution required; settled,
+    //     docs/spikes/open-meteo.md).
+    //  7. fluss-rs (1.0.0) covers what the collectors need and matches the pinned Fluss server
+    //     version (proven, docs/spikes/fluss-rs.md). Fallback: the Java client; only technology
+    //     labels would change.
     //  8. Watchlist, keyword lists and table schemas are shared as data files and Fluss DDL.
     //  9. Gate for the query path: if batch queries are too slow under concurrent visitors, the
     //     streaming jobs also sink hot result tables into a small serving store that the dashboard
@@ -66,12 +68,12 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                 }
             }
 
-            collectors = container "Collectors" "Read the sources, extract fields, write events." "Rust, Tokio, fluss-rs (VERIFY)" {
+            collectors = container "Collectors" "Read the sources, extract fields, write events." "Rust, Tokio, fluss-rs" {
                 properties {
                     "Details" "Cargo workspace producing small static binaries. Keeps topic, city and language, drops post text and handles."
                 }
                 jetstreamReader = component "Jetstream reader" "Bluesky WebSocket with resume cursor." "tokio-tungstenite"
-                alertsReader = component "Alerts reader" "Environment Canada CAP alerts." "lapin or HTTP (VERIFY)"
+                alertsReader = component "Alerts reader" "Environment Canada CAP alerts." "lapin (AMQP), HTTP catch-up"
                 weatherPoller = component "Open-Meteo poller" "Measured weather, every few minutes." "reqwest"
                 quakePoller = component "USGS poller" "Earthquakes, about once a minute." "reqwest"
                 extractor = component "Event extractor" "Keeps derived fields only." "Rust (typed events)"
@@ -82,7 +84,7 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
 
             fluss = container "Apache Fluss" "Event log tables and result tables." "Apache Fluss" "Database"
 
-            zookeeper = container "ZooKeeper" "Fluss cluster metadata (VERIFY)." "Apache ZooKeeper" "Database"
+            zookeeper = container "ZooKeeper" "Fluss cluster metadata." "Apache ZooKeeper" "Database"
 
             flinkJobs = container "Flink streaming jobs" "Classify, score, write result tables." "Apache Flink, SQL and Java" {
                 enricher = component "Enrich and classify" "Join watchlist, set topic and severity." "Flink SQL"
@@ -157,7 +159,9 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         enricher -> fluss "Reads event logs" "Fluss Flink connector"
         resultWriter -> fluss "Upserts results" "Fluss Flink connector"
 
-        // ---------- Deployment: production (single-VM demo) ----------
+        // ---------- Deployment: production (K3s cluster on Oracle Cloud) ----------
+        // The collectors, Fluss and Flink run on the same K3s cluster as the rest of the Streamhouse platform
+        // (arm64 nodes, images pinned by digest). Only the dashboard is reachable from the internet.
         deploymentEnvironment "Production" {
 
             deploymentNode "Visitor device" "" "Browser" {
@@ -168,49 +172,41 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                 edge = infrastructureNode "Edge cache" "Caches API responses about 15 s." "Cloudflare proxy"
             }
 
-            deploymentNode "Application VM" "Single cloud VM for the demo." "Linux, Docker Compose" {
-                proxy = infrastructureNode "Reverse proxy" "TLS and routing; dashboard only." "Nginx or Caddy"
+            deploymentNode "K3s cluster" "Oracle Cloud Infrastructure, arm64 nodes, Helm-managed platform." "Kubernetes (K3s)" {
+                ingress = infrastructureNode "Ingress" "TLS and routing; dashboard only." "K3s ingress controller (VERIFY)"
 
-                deploymentNode "Web" "" "Docker" {
-                    dashboardInstance = containerInstance dashboard
+                deploymentNode "Namespace social-media" "Demo workloads, images by digest from GHCR." "Kubernetes namespace" {
+                    deploymentNode "Web" "" "Deployment" {
+                        dashboardInstance = containerInstance dashboard
+                    }
+                    deploymentNode "Ingest" "One Deployment per reader; the watchlist loader runs as a Job." "Deployments (static Rust binaries)" {
+                        collectorsInstance = containerInstance collectors
+                    }
+                    deploymentNode "Query" "Internal only." "Deployment" {
+                        queryServiceInstance = containerInstance queryService
+                    }
                 }
-                deploymentNode "Ingest" "" "Docker (static Rust binaries)" {
-                    collectorsInstance = containerInstance collectors
+                deploymentNode "Namespace fluss" "Platform component, internal only." "Kubernetes namespace" {
+                    deploymentNode "Streaming storage" "" "StatefulSets" {
+                        zookeeperInstance = containerInstance zookeeper
+                        flussInstance = containerInstance fluss
+                    }
                 }
-                deploymentNode "Streaming core" "Internal network." "Docker" {
-                    zookeeperInstance = containerInstance zookeeper
-                    flussInstance = containerInstance fluss
-                    flinkInstance = containerInstance flinkJobs
-                }
-                deploymentNode "Query" "Internal network." "Docker" {
-                    queryServiceInstance = containerInstance queryService
-                    queryClusterInstance = containerInstance queryCluster
+                deploymentNode "Namespace flink" "Platform component (Flink operator, session cluster, SQL gateway)." "Kubernetes namespace" {
+                    deploymentNode "Streaming and query jobs" "" "Flink session clusters" {
+                        flinkInstance = containerInstance flinkJobs
+                        queryClusterInstance = containerInstance queryCluster
+                    }
                 }
             }
 
-            deploymentNode "Object storage" "Fluss remote data and Paimon tables." "S3-compatible" {
+            deploymentNode "Remote data" "Fluss remote data and Paimon tables. A local-path volume today; object storage or a shared volume is decided in platform task #349." "Storage (VERIFY)" {
                 lakehouseInstance = containerInstance lakehouse
             }
 
             browserNode -> edge "Loads page, polls API" "HTTPS"
-            edge -> proxy "Forwards requests" "HTTPS"
-            proxy -> dashboardInstance "Routes traffic" "HTTP"
-        }
-
-        // ---------- Deployment: development ----------
-        deploymentEnvironment "Development" {
-            deploymentNode "Developer laptop" "" "macOS or Linux" {
-                deploymentNode "Docker Compose" "make up; DEMO_MODE=true runs the Query Service without Fluss." "Docker" {
-                    containerInstance dashboard
-                    containerInstance queryService
-                    containerInstance queryCluster
-                    containerInstance collectors
-                    containerInstance zookeeper
-                    containerInstance fluss
-                    containerInstance flinkJobs
-                    containerInstance lakehouse
-                }
-            }
+            edge -> ingress "Forwards requests" "HTTPS"
+            ingress -> dashboardInstance "Routes traffic" "HTTP"
         }
     }
 
@@ -273,12 +269,7 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
             autoLayout lr 300 250
         }
 
-        deployment weatherPulse "Production" "ProductionDeployment" "Single-VM production demo behind Cloudflare." {
-            include *
-            autoLayout lr 300 200
-        }
-
-        deployment weatherPulse "Development" "DevelopmentDeployment" "Whole stack on a laptop with Docker Compose." {
+        deployment weatherPulse "Production" "ProductionDeployment" "The demo on the K3s cluster, behind Cloudflare." {
             include *
             autoLayout lr 300 200
         }
