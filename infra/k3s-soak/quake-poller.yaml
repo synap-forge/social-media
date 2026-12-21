@@ -1,7 +1,6 @@
 # quake-poller (Tasklane #343, deployed by #369): polls the USGS earthquake feed about once a minute and writes `quakes`.
-# It joins the soak namespace when image 0.1.1 is published. Replace the all-zero digest below with the index digest of
-# `social-media-quake-poller` from the release record (see README.md), then apply. With the placeholder the pod stays in
-# ImagePullBackOff and does no harm.
+# Image 0.1.1 (run 50895968999), pinned by index digest; the index holds linux/amd64 and linux/arm64. It joins the soak
+# namespace `collectors` and writes to the database in the `collectors-common` ConfigMap (`soak`).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -33,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: quake-poller
-          image: ghcr.io/synap-forge/social-media-quake-poller@sha256:0000000000000000000000000000000000000000000000000000000000000000 # REPLACE with the 0.1.1 index digest from the release record
+          image: ghcr.io/synap-forge/social-media-quake-poller@sha256:ad9e5498e35b82c9f069b4e1bfc2bc73b0cb4f4ed792437611575a9cbb4b0d85 # 0.1.1 (release-record-0.1.1)
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:

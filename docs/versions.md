@@ -24,7 +24,7 @@ Each pin with the reason. Last checked 2026-12-21. Exact crate versions are in `
 |---|---|---|
 | Build image | `rust:1.100.1-bookworm` by digest (in `collectors/Dockerfile`) | Same compiler as CI; digest of the multi-arch index so a moved tag changes nothing. |
 | Runtime image | `gcr.io/distroless/static-debian12:nonroot` by digest | Static binaries need no libc; non-root user 65532; no shell. |
-| Collector images | `0.1.0` published (run 50681778669); `0.1.1` planned (#369) | Immutable tags on GHCR (`ghcr.io/synap-forge/social-media-<binary>`); the deployment uses the index digest from the release record. |
+| Collector images | `0.1.0` (run 50681778669, three binaries) and `0.1.1` (run 50895968999, all five binaries) | Immutable tags on GHCR (`ghcr.io/synap-forge/social-media-<binary>`); the deployment uses the index digest from the release record. |
 
 ## Platform (not owned by this project)
 

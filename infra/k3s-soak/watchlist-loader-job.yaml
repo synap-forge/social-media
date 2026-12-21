@@ -1,11 +1,10 @@
 # watchlist-loader (Tasklane #350, deployed by #369): writes the places baked into the image into the Fluss
-# `watchlist` table (database from the collectors-common ConfigMap) and exits. Run it once after the image is published
-# and again after every change of data/watchlist (a new image version). Add `args: ["--prune"]` to also remove places
-# that left the file, or `args: ["--dry-run"]` to only count.
+# `watchlist` table (database from the collectors-common ConfigMap) and exits. Run it once, and again after every change
+# of data/watchlist (a new image version). Add `args: ["--prune"]` to also remove places that left the file, or
+# `args: ["--dry-run"]` to only count.
 #
-# Replace the all-zero digest with the index digest of `social-media-watchlist-loader` from the release record. With the
-# placeholder the pod stays in ImagePullBackOff and does no harm. A finished Job is removed after a day; delete it to
-# run it again under the same name.
+# Image 0.1.1 (run 50895968999), pinned by index digest. A finished Job is removed after a day; delete it to run it again
+# under the same name.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -34,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: watchlist-loader
-          image: ghcr.io/synap-forge/social-media-watchlist-loader@sha256:0000000000000000000000000000000000000000000000000000000000000000 # REPLACE with the 0.1.1 index digest from the release record
+          image: ghcr.io/synap-forge/social-media-watchlist-loader@sha256:332478aaef0ee3e69dc6dcc93e9e08246a6a7db46a8b59d810cddd9213b37828 # 0.1.1 (release-record-0.1.1)
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
