@@ -1,6 +1,6 @@
 # Flink Query Service (REST)
 
-One Java 21 application that replaces the Query API, the Flink SQL Gateway and the Flink query jobs.
+One Java 25 application that replaces the Query API, the Flink SQL Gateway and the Flink query jobs.
 It uses the Flink Table API in remote mode: each request becomes one bounded **batch** job on a Flink
 session cluster that reads Fluss tables, and the rows come back as JSON.
 
@@ -60,6 +60,7 @@ Errors: `{"error":{"code":"…","message":"…"}}`
 | `AUTH_TOKEN` | required | 16+ characters. Keep it in the Next.js server environment only |
 | `HTTP_BIND` / `HTTP_PORT` | `127.0.0.1` / `8080` | Use `0.0.0.0` inside a container; never expose publicly |
 | `FLUSS_BOOTSTRAP_SERVERS` | `localhost:9123` | Required unless `DEMO_MODE=true` |
+| `FLUSS_DATABASE` | `social` | Database with the result tables; the registered SQL names tables without it |
 | `FLINK_MODE` | `local` | `remote` for the real cluster |
 | `FLINK_REST_ADDRESS` / `FLINK_REST_PORT` | none / `8081` | Remote mode only |
 | `FLINK_PIPELINE_JARS` | none | Remote mode: `file:` URIs of the Fluss connector jar and any others shipped with each job |
@@ -126,6 +127,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 - `SqlValidator` is a lexical guard and `sqlQuery` only accepts queries, but a SELECT can still scan
   any table in the catalog. Keep this service on the internal network and let only the Next.js
   server build SQL, from templates and allow-listed values.
-- Not verified: batch reads of Fluss tables (point lookup, limited scan) through the Fluss Flink
-  connector on the pinned versions, the Flink 2.3 Maven coordinates in `pom.xml`, and behaviour under
-  concurrent load. Run a spike before building the dashboard on it.
+- Verified on K3s (2026-12-22) against the Flink 2.3 session and Fluss log tables: queries including `LIMIT`, the permit
+  cap, cancel and timeout. Not verified: batch reads of primary-key tables (they fail once a snapshot exists) and
+  behaviour under sustained concurrent load.
+- On JDK 25 the JVM needs Flink's `--add-opens` and `--add-exports` flags (the list in Flink's
+  `env.java.opts.all`); without them `LIMIT` queries fail. The container image must set them.
+- Startup in a pod has taken from seconds to several minutes, so give readiness probes generous timeouts.

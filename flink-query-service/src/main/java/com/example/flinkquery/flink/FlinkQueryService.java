@@ -83,12 +83,14 @@ public final class FlinkQueryService implements AutoCloseable {
         TableEnvironment tableEnv = TableEnvironment.create(EnvironmentSettings.newInstance()
                 .inBatchMode().withConfiguration(conf).build());
         if (config.demoMode()) {
-            // The sequence field bounds the source, so the demo table is finite in batch mode.
+            // 'number-of-rows' is what makes the datagen source bounded; without it Flink 2.3 refuses every batch query
+            // on this table ("table source is unbounded"), even when one field is a sequence.
             tableEnv.executeSql("""
                     CREATE TEMPORARY TABLE orders (
                       order_id BIGINT, store_id INT, amount DOUBLE, ts TIMESTAMP(3)
                     ) WITH (
                       'connector' = 'datagen',
+                      'number-of-rows' = '1000',
                       'fields.order_id.kind' = 'sequence',
                       'fields.order_id.start' = '1', 'fields.order_id.end' = '1000',
                       'fields.store_id.min' = '1', 'fields.store_id.max' = '5',
@@ -99,6 +101,7 @@ public final class FlinkQueryService implements AutoCloseable {
             tableEnv.executeSql("CREATE CATALOG fluss_catalog WITH ('type'='fluss',"
                     + "'bootstrap.servers'='" + config.flussBootstrapServers().replace("'", "''") + "')");
             tableEnv.useCatalog("fluss_catalog");
+            tableEnv.useDatabase(config.flussDatabase());
         }
         return tableEnv;
     }
@@ -264,7 +267,7 @@ public final class FlinkQueryService implements AutoCloseable {
                         try {
                             cancellation = ownedJob.cancel();
                         } catch (RuntimeException e) {
-                            failure = e;
+                            if (!jobAlreadyEnded(ownedJob, e)) failure = e;
                         }
                     }
                     try {
@@ -277,8 +280,10 @@ public final class FlinkQueryService implements AutoCloseable {
                         if (cancellation != null) cancellation.get(20, TimeUnit.SECONDS);
                     } catch (Exception e) {
                         if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-                        if (failure == null) failure = e;
-                        else failure.addSuppressed(e);
+                        if (!jobAlreadyEnded(ownedJob, e)) {
+                            if (failure == null) failure = e;
+                            else failure.addSuppressed(e);
+                        }
                     }
                     if (failure != null) throw new CompletionException(failure);
                 }, cleanupWorkers);
@@ -330,6 +335,26 @@ public final class FlinkQueryService implements AutoCloseable {
         }
 
         private long elapsedMillis() { return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos); }
+    }
+
+    /**
+     * A query that stops at maxRows cancels its job, but a small job has often finished by then, and Flink refuses to
+     * cancel a finished job. That is not an orphan: the job is gone. Only a failure that leaves the job's state unknown
+     * (cluster unreachable) is reported.
+     */
+    private static boolean jobAlreadyEnded(JobClient job, Throwable failure) {
+        for (Throwable c = failure; c != null; c = c.getCause()) {
+            // The in-process cluster of local mode shuts down by itself when its only job ends.
+            if (c instanceof IllegalStateException && c.getMessage() != null && c.getMessage().contains("MiniCluster")) {
+                return true;
+            }
+        }
+        try {
+            return job.getJobStatus().get(5, TimeUnit.SECONDS).isGloballyTerminalState();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     private static Exception unwrap(Exception e) {

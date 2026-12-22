@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 /** Immutable, validated environment configuration; environment values override classpath defaults. */
 public record AppConfig(
-        String httpBind, int httpPort, String flussBootstrapServers, String flinkMode,
+        String httpBind, int httpPort, String flussBootstrapServers, String flussDatabase, String flinkMode,
         String flinkRestAddress, int flinkRestPort, List<String> flinkPipelineJars,
         int defaultParallelism, int maxConcurrentQueries, long queryTimeoutSeconds,
         int maxResultRows, Set<String> allowedOrigins, String authToken, boolean demoMode) {
@@ -54,6 +54,11 @@ public record AppConfig(
         if (!demoMode && (flussBootstrapServers == null || flussBootstrapServers.isBlank())) {
             throw new IllegalArgumentException("FLUSS_BOOTSTRAP_SERVERS is required");
         }
+        // The database holds the result tables; the registered SQL names tables without it. Checked because it is
+        // used as an identifier in a USE statement.
+        if (flussDatabase == null || !flussDatabase.matches("[A-Za-z][A-Za-z0-9_]{0,63}")) {
+            throw new IllegalArgumentException("FLUSS_DATABASE must be a plain identifier (letters, digits, _)");
+        }
         if ("remote".equals(flinkMode)) {
             if (flinkRestAddress == null || flinkRestAddress.isBlank() || flinkPipelineJars.isEmpty()) {
                 throw new IllegalArgumentException("Remote mode requires FLINK_REST_ADDRESS and FLINK_PIPELINE_JARS");
@@ -83,6 +88,7 @@ public record AppConfig(
                 value(env, defaults, "HTTP_BIND", "127.0.0.1"),
                 integer(env, defaults, "HTTP_PORT", "8080"),
                 value(env, defaults, "FLUSS_BOOTSTRAP_SERVERS", "localhost:9123"),
+                value(env, defaults, "FLUSS_DATABASE", "social"),
                 value(env, defaults, "FLINK_MODE", "local").toLowerCase(Locale.ROOT),
                 value(env, defaults, "FLINK_REST_ADDRESS", ""),
                 integer(env, defaults, "FLINK_REST_PORT", "8081"),

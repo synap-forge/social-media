@@ -11,13 +11,15 @@
     <name>Flink Query Service</name>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <!-- Java 25 is the baseline for every JVM build in this workspace (the platform's Flink image runs Java 25). -->
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- VERIFY: these Flink artifact coordinates for 2.3 were NOT resolved when this file was written
-             (Maven Central was unreachable). Check them against the Flink 2.3 release before building. -->
+        <!-- The Flink client must match the cluster: the platform runs 2.3.0-jdk25.2 (k3-platform-deploy releases/platform.json),
+             the same 2.3.0 code base; the client libraries come from the 2.3.0 release. -->
         <flink.version>2.3.0</flink.version>
         <jackson.version>2.18.2</jackson.version>
         <slf4j.version>2.0.16</slf4j.version>
+        <junit.version>5.11.4</junit.version>
     </properties>
 
     <dependencies>
@@ -44,9 +46,10 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- The Fluss Flink connector must be on this application's classpath AND listed in
-             FLINK_PIPELINE_JARS so it is shipped to the cluster with each job.
-             VERIFY the artifact for Flink 2.3; its coordinates are intentionally not guessed here. -->
+        <!-- The Fluss Flink connector is not a Maven dependency. The client plans the query, so the connector jar must be on
+             the class path at run time AND listed in FLINK_PIPELINE_JARS (shipped to the cluster with each job). Use the
+             jar from the platform's connector image (ghcr.io/synap-forge/fluss-flink-connector, pinned in platform.json), so
+             the client and the cluster run the same connector. -->
 
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -64,10 +67,22 @@
             <version>${slf4j.version}</version>
             <scope>runtime</scope>
         </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>

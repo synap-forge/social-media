@@ -2,7 +2,7 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
 
     // Assumptions to verify before building (marked VERIFY in the model):
     //  1. Fluss uses ZooKeeper for cluster metadata.
-    //  2. The Flink Query Service (Java 21, Flink Table API, remote mode) can submit bounded batch
+    //  2. The Flink Query Service (Java 25, Flink Table API, remote mode) can submit bounded batch
     //     jobs to a Flink session cluster over its REST port, and those jobs can read Fluss result
     //     tables through the Fluss Flink connector. Check which batch read patterns work on the
     //     pinned versions (point lookup, scan with limit, full scan) and that the connector jar
@@ -49,7 +49,7 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                 }
             }
 
-            queryService = container "Flink Query Service" "REST in, bounded Flink batch job, JSON rows out. Internal only." "Java 21, Flink Table API (VERIFY)" {
+            queryService = container "Flink Query Service" "REST in, bounded Flink batch job, JSON rows out. Internal only." "Java 25, Flink Table API (VERIFY)" {
                 properties {
                     "Details" "POST /v1/queries runs one SQL query as a batch job on the query cluster through the Table API in remote mode and returns the rows. Admission never queues: 429 when all permits are used. DELETE /v1/queries/{id} cancels."
                 }
