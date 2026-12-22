@@ -1,0 +1,43 @@
+# Writes the places baked into the image into `social.watchlist` and exits (Tasklane #370). Release 0.1.1.
+# deploy.sh apply runs it again each time; an unchanged watchlist changes nothing.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: watchlist-loader
+  namespace: social-media
+  labels:
+    app.kubernetes.io/name: watchlist-loader
+    app.kubernetes.io/part-of: social-media
+spec:
+  backoffLimit: 0 # a failure is read from the log; a blind retry would hide it
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: watchlist-loader
+        app.kubernetes.io/part-of: social-media
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: watchlist-loader
+          image: ghcr.io/synap-forge/social-media-watchlist-loader@sha256:332478aaef0ee3e69dc6dcc93e9e08246a6a7db46a8b59d810cddd9213b37828 # 0.1.1
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: collectors-common
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

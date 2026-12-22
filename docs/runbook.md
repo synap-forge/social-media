@@ -66,3 +66,8 @@ The resume points are in the Fluss table `cursors` (`CURSOR_STORE=fluss`): the J
 - Flink batch reads of Fluss primary-key tables fail once a snapshot exists (platform task #349; tracked here as #353). Log tables are fine.
 - The demo's own deployment (#370) and the public edge (#367) are not done yet.
 - The privacy rules and the checks that enforce them: [privacy.md](privacy.md).
+
+## Production deployment (K3s)
+
+The collectors run in namespace `social-media` and write to the database `social`. First deployment and the update
+procedure (release record, `deploy.sh plan`, `deploy.sh apply`, check) are in `infra/k3s/README.md`.
