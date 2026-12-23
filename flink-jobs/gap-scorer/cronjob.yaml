@@ -1,0 +1,57 @@
+# Runs the gap scorer 25 minutes after every hour, after the baseline scorer (minute 10). Applied by job.sh, which
+# fills the upper-case names; the jar is in the ConfigMap. The images are the ones the SQL gateway runs.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gap-scorer
+  namespace: flink
+spec:
+  schedule: "25 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          initContainers:
+            - name: fluss-connector
+              image: CONNECTOR_IMAGE
+              command: ["sh", "-c", "cp /connector/*.jar /extra-lib/"]
+              volumeMounts:
+                - { name: fluss-connector, mountPath: /extra-lib }
+          containers:
+            - name: flink-run
+              image: FLINK_IMAGE
+              command:
+                - /opt/flink/bin/flink
+                - run
+                - -t
+                - remote
+                - -Drest.address=flink-session-rest
+                - -Drest.port=8081
+                # Pipelined shuffle: the default blocking shuffle runs out of network buffers on this cluster.
+                - -Dexecution.batch-shuffle-mode=ALL_EXCHANGES_PIPELINED
+                - -Djobmanager.scheduler=default
+                - -Dpipeline.name=gap-SOURCE_DB-to-TARGET_DB
+                - -c
+                - dev.synapforge.social.gap.GapJob
+                - /job/gap-scorer.jar
+                - SOURCE_DB
+                - TARGET_DB
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: job, mountPath: /job, readOnly: true }
+                - { name: fluss-connector, mountPath: /opt/flink/lib/fluss }
+          volumes:
+            - name: job
+              configMap:
+                name: gap-scorer
+            - name: fluss-connector
+              emptyDir: {}
