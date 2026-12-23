@@ -5,7 +5,7 @@ Fluss DDL shared by the collectors (Rust), Flink jobs and Live API. Per the mode
 - `fluss/log/`: replayable normalized event log tables (posts, alerts, observations, quakes).
 - `fluss/pk/`: primary-key tables for latest state, the watchlist dimension and the reader cursors.
 
-All tables live in the Fluss database `social`. `classified_events` is written by the Flink enrich job (`flink-jobs/enrich`); score and dashboard result tables are not here yet.
+All tables live in the Fluss database `social`. `classified_events` is written by the Flink enrich job (`flink-jobs/enrich`) and `chatter_scores` by the baseline job (`flink-jobs/baseline`); dashboard result tables are not here yet.
 
 ## Tables
 
@@ -16,6 +16,7 @@ All tables live in the Fluss database `social`. `classified_events` is written b
 | `observations` | log | none | weather-poller | 14 days | Measured weather per place and poll |
 | `quakes` | log | none | quake-poller | 30 days | Every version of an earthquake seen in the USGS feed |
 | `classified_events` | log | none | Flink enrich job | 30 days | One row per source event and topic, with severity; see `docs/classification.md` |
+| `chatter_scores` | primary key | `place_id, topic, hour_start` | Flink baseline job | none | Posts per place, topic and hour with a z-score; see `docs/baseline.md` |
 | `alerts_latest` | primary key | `alert_id, place_id` | alerts-reader | none | Current state per alert and place; `is_active` is false after a cancel or expiry |
 | `observations_latest` | primary key | `place_id` | weather-poller | none | Latest measurement per place |
 | `quakes_latest` | primary key | `quake_id` | quake-poller | none | Current version of each earthquake |

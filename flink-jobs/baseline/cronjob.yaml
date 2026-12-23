@@ -1,0 +1,40 @@
+# Runs the baseline scorer a few minutes after every hour. Applied by job.sh, which fills FLINK_IMAGE with the
+# digest the SQL gateway runs and puts the SQL in the ConfigMap.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: baseline-scorer
+  namespace: flink
+spec:
+  schedule: "10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: sql-client
+              image: FLINK_IMAGE
+              # sql-client exits 0 even when a statement fails, so its output is checked.
+              command:
+                - bash
+                - -ec
+                - |
+                  /opt/flink/bin/sql-client.sh gateway --endpoint http://flink-sql-gateway:8083 < /sql/score.sql > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }
+                  cat /tmp/out
+                  ! grep -q '\[ERROR\]' /tmp/out
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: sql, mountPath: /sql, readOnly: true }
+          volumes:
+            - name: sql
+              configMap:
+                name: baseline-scorer
