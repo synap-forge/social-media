@@ -1,0 +1,305 @@
+//! Reads the result tables from Fluss: note where each bucket's change log ends, scan the current rows, then follow the
+//! change log from there (`docs/spikes/fluss-read.md`). Point lookups are not used (#376).
+
+use crate::follow::{Changes, Feed, FeedError};
+use crate::view::{Alert, Change, GapRow, Observation, Quake, Row, TableKind};
+use fluss::client::{FlussConnection, LogScanner};
+use fluss::config::Config;
+use fluss::metadata::{TableBucket, TablePath};
+use fluss::record::ChangeType;
+use fluss::row::{ColumnarRow, DataGetters};
+use fluss::rpc::message::OffsetSpec;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::OnceCell;
+use tokio::time::{Instant, timeout};
+
+/// How long one request to Fluss may take.
+const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// A quiet scanner does not say that Fluss is gone, so it is asked this often.
+const HEARTBEAT: Duration = Duration::from_secs(30);
+const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(10);
+
+pub struct FlussFeed {
+    bootstrap: String,
+    database: String,
+    connection: OnceCell<Arc<FlussConnection>>,
+}
+
+impl FlussFeed {
+    pub fn new(bootstrap: String, database: String) -> Self {
+        Self {
+            bootstrap,
+            database,
+            connection: OnceCell::new(),
+        }
+    }
+
+    async fn connection(&self) -> Result<Arc<FlussConnection>, FeedError> {
+        let connection = self
+            .connection
+            .get_or_try_init(|| async {
+                let config = Config {
+                    bootstrap_servers: self.bootstrap.clone(),
+                    ..Config::default()
+                };
+                let connection = timeout(CALL_TIMEOUT, FlussConnection::new(config)).await??;
+                Ok::<_, FeedError>(Arc::new(connection))
+            })
+            .await?;
+        Ok(connection.clone())
+    }
+}
+
+impl Feed for FlussFeed {
+    type Changes = FlussChanges;
+
+    async fn open(&self, kind: TableKind) -> Result<(Vec<Row>, FlussChanges), FeedError> {
+        let connection = self.connection().await?;
+        let path = TablePath::new(self.database.as_str(), kind.table());
+        let load = async {
+            let table = connection.get_table(&path).await?;
+            let info = table.get_table_info();
+            let buckets: Vec<i32> = (0..info.get_num_buckets()).collect();
+            let row_type = Arc::new(info.get_row_type().clone());
+
+            // Noted before the scan: changes made during it are applied twice, which does no harm.
+            let offsets = connection
+                .get_admin()?
+                .list_offsets(&path, &buckets, OffsetSpec::Latest)
+                .await?;
+
+            let mut rows = Vec::new();
+            for &bucket in &buckets {
+                let mut scanner = table
+                    .new_scan()
+                    .limit(i32::MAX)?
+                    .create_bucket_batch_scanner(TableBucket::new(info.table_id, bucket))?;
+                for scanned in scanner.collect_all_batches().await? {
+                    let batch = Arc::new(scanned.batch().clone());
+                    for index in 0..batch.num_rows() {
+                        let row = ColumnarRow::new(batch.clone(), row_type.clone(), index, None)?;
+                        rows.push(decode(kind, &row)?);
+                    }
+                }
+            }
+
+            let scanner = table.new_scan().create_log_scanner()?;
+            scanner.subscribe_buckets(&offsets).await?;
+            Ok::<_, FeedError>((rows, scanner, buckets))
+        };
+        let (rows, scanner, buckets) = timeout(CALL_TIMEOUT, load).await??;
+        Ok((
+            rows,
+            FlussChanges {
+                kind,
+                connection,
+                path,
+                buckets,
+                scanner,
+                heartbeat: Instant::now() + HEARTBEAT,
+            },
+        ))
+    }
+}
+
+pub struct FlussChanges {
+    kind: TableKind,
+    connection: Arc<FlussConnection>,
+    path: TablePath,
+    buckets: Vec<i32>,
+    scanner: LogScanner,
+    heartbeat: Instant,
+}
+
+impl Changes for FlussChanges {
+    async fn next(&mut self) -> Result<Vec<Change>, FeedError> {
+        if Instant::now() >= self.heartbeat {
+            let admin = self.connection.get_admin()?;
+            let ask = admin.list_offsets(&self.path, &self.buckets, OffsetSpec::Latest);
+            timeout(HEARTBEAT_TIMEOUT, ask).await??;
+            self.heartbeat = Instant::now() + HEARTBEAT;
+        }
+        let polled = self.scanner.poll(Duration::from_secs(1)).await?;
+        let mut changes = Vec::new();
+        for records in polled.into_records_by_buckets().into_values() {
+            for record in records {
+                let change = match record.change_type() {
+                    ChangeType::UpdateBefore => continue,
+                    ChangeType::Delete => Change::Delete(decode(self.kind, record.row())?),
+                    _ => Change::Put(decode(self.kind, record.row())?),
+                };
+                changes.push(change);
+            }
+        }
+        Ok(changes)
+    }
+}
+
+/// Column positions follow `schemas/fluss/pk/*.sql`; the test below checks them against those files.
+fn columns(kind: TableKind) -> &'static [&'static str] {
+    match kind {
+        TableKind::Gap => &[
+            "place_id",
+            "topic",
+            "hour_start",
+            "posts",
+            "zscore",
+            "chatter_level",
+            "alert_severity",
+            "measured_severity",
+            "gap",
+            "verdict",
+            "lead_hours",
+            "correlation",
+        ],
+        TableKind::Observations => &[
+            "place_id",
+            "observed_at",
+            "ingest_time",
+            "temperature_c",
+            "apparent_temperature_c",
+            "relative_humidity_pct",
+            "precipitation_mm",
+            "weather_code",
+            "pressure_hpa",
+            "wind_speed_kmh",
+            "wind_gust_kmh",
+            "wind_direction_deg",
+        ],
+        TableKind::Alerts => &[
+            "alert_id",
+            "place_id",
+            "sent_time",
+            "ingest_time",
+            "msg_type",
+            "event",
+            "severity",
+            "urgency",
+            "certainty",
+            "effective",
+            "expires",
+            "is_active",
+        ],
+        TableKind::Quakes => &[
+            "quake_id",
+            "event_time",
+            "updated_time",
+            "ingest_time",
+            "magnitude",
+            "magnitude_type",
+            "depth_km",
+            "latitude",
+            "longitude",
+            "place_id",
+            "distance_km",
+        ],
+    }
+}
+
+fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
+    let at = |name: &str| {
+        columns(kind)
+            .iter()
+            .position(|c| *c == name)
+            .expect("a column listed in columns()")
+    };
+    macro_rules! optional {
+        ($name:literal, $get:ident) => {{
+            let i = at($name);
+            if r.is_null_at(i)? {
+                None
+            } else {
+                Some(r.$get(i)?)
+            }
+        }};
+    }
+    let text =
+        |name: &str| -> Result<String, FeedError> { Ok(r.get_string(at(name))?.to_string()) };
+    let time = |name: &str| -> Result<i64, FeedError> {
+        Ok(r.get_timestamp_ltz(at(name), 3)?.get_epoch_millisecond())
+    };
+    let optional_time = |name: &str| -> Result<Option<i64>, FeedError> {
+        Ok(if r.is_null_at(at(name))? {
+            None
+        } else {
+            Some(time(name)?)
+        })
+    };
+    let optional_text = |name: &str| -> Result<Option<String>, FeedError> {
+        Ok(if r.is_null_at(at(name))? {
+            None
+        } else {
+            Some(text(name)?)
+        })
+    };
+
+    Ok(match kind {
+        TableKind::Gap => Row::Gap(GapRow {
+            place_id: text("place_id")?,
+            topic: text("topic")?,
+            hour_ms: time("hour_start")?,
+            posts: r.get_long(at("posts"))?,
+            zscore: optional!("zscore", get_double),
+            chatter_level: optional!("chatter_level", get_int),
+            alert_severity: r.get_int(at("alert_severity"))?,
+            measured_severity: r.get_int(at("measured_severity"))?,
+            gap: optional!("gap", get_int),
+            verdict: text("verdict")?,
+            lead_hours: optional!("lead_hours", get_int),
+        }),
+        TableKind::Observations => Row::Observation(Observation {
+            place_id: text("place_id")?,
+            observed_at_ms: time("observed_at")?,
+            temperature_c: optional!("temperature_c", get_double),
+            apparent_temperature_c: optional!("apparent_temperature_c", get_double),
+            precipitation_mm: optional!("precipitation_mm", get_double),
+            weather_code: optional!("weather_code", get_int),
+            wind_speed_kmh: optional!("wind_speed_kmh", get_double),
+            wind_gust_kmh: optional!("wind_gust_kmh", get_double),
+        }),
+        TableKind::Alerts => Row::Alert(Alert {
+            alert_id: text("alert_id")?,
+            place_id: text("place_id")?,
+            event: text("event")?,
+            severity: optional_text("severity")?,
+            effective_ms: optional_time("effective")?,
+            expires_ms: optional_time("expires")?,
+            is_active: r.get_boolean(at("is_active"))?,
+        }),
+        TableKind::Quakes => Row::Quake(Quake {
+            quake_id: text("quake_id")?,
+            event_time_ms: time("event_time")?,
+            magnitude: optional!("magnitude", get_double),
+            depth_km: optional!("depth_km", get_double),
+            latitude: r.get_double(at("latitude"))?,
+            longitude: r.get_double(at("longitude"))?,
+            place_id: optional_text("place_id")?,
+            distance_km: optional!("distance_km", get_double),
+        }),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn column_positions_match_the_table_definitions() {
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../schemas/fluss/pk");
+        for kind in TableKind::ALL {
+            let ddl = std::fs::read_to_string(dir.join(format!("{}.sql", kind.table()))).unwrap();
+            let found: Vec<&str> = ddl
+                .lines()
+                .skip_while(|l| !l.starts_with("CREATE TABLE"))
+                .skip(1)
+                .take_while(|l| !l.starts_with(')'))
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with("--") && !l.starts_with("PRIMARY KEY"))
+                .map(|l| l.split_whitespace().next().unwrap())
+                .collect();
+            assert_eq!(found, columns(kind), "{}", kind.table());
+        }
+    }
+}

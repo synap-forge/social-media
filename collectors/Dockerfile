@@ -2,7 +2,7 @@
 #
 #   docker build -f collectors/Dockerfile --build-arg BIN=jetstream-reader -t jetstream-reader:dev .
 #
-# BIN is one of: jetstream-reader, alerts-reader, weather-poller, quake-poller.
+# BIN is one of: jetstream-reader, alerts-reader, weather-poller, quake-poller, dashboard-server.
 # The binary is static (musl), runs as a non-root user and works with a read-only root file system: it writes nothing
 # to disk (the Fluss cursor store is the default; CURSOR_STORE=file needs a writable STATE_DIR).
 # Both base images are pinned by digest of their multi-arch index (linux/amd64 and linux/arm64). Build natively on

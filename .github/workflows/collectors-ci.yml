@@ -11,12 +11,14 @@ on:
     paths:
       - 'collectors/**'
       - 'data/**'
+      - 'schemas/**'
       - '.github/workflows/collectors-ci.yml'
   push:
     branches: [main, master]
     paths:
       - 'collectors/**'
       - 'data/**'
+      - 'schemas/**'
       - '.github/workflows/collectors-ci.yml'
 
 permissions:

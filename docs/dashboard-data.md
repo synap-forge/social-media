@@ -7,14 +7,14 @@ No SQL runs at read time, and **no new table or Flink job is needed**. Checked a
 
 | Element | Table | Columns | Fresh |
 |---|---|---|---|
-| Place picker | `watchlist` | `place_id`, `name`, `country_code`, `admin_area`, `latitude`, `longitude`, `timezone` | when the watchlist is loaded |
+| Place picker | `data/watchlist` (the files behind the `watchlist` table) | id, name, country, admin area, position, time zone | with the server image |
 | Status banner | `gap_scores`, latest scored hour | `verdict`, `topic`, `gap`, `lead_hours` | hourly |
 | Now: weather | `observations_latest` | temperature, wind, precipitation, `weather_code`, `observed_at` | every weather poll |
 | Now: alerts | `alerts_latest` | `event`, `severity`, `effective`, `expires`, `is_active` | seconds |
 | Lane: alert | `gap_scores` | `alert_severity` per hour | hourly |
 | Lane: measured | `gap_scores` | `measured_severity` per hour | hourly |
 | Lane: chatter | `gap_scores` | `posts`, `chatter_level`, `zscore` per hour | hourly |
-| World strip: places | `watchlist` + `gap_scores`, latest scored hour | position and `verdict` | hourly |
+| World strip: places | `data/watchlist` + `gap_scores`, latest scored hour | position and `verdict` | hourly |
 | World strip: quakes | `quakes_latest` | `latitude`, `longitude`, `magnitude`, `event_time` | about a minute |
 
 `chatter_scores` is not read: `gap_scores` carries its `posts` and `zscore`.
