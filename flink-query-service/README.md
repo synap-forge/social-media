@@ -1,5 +1,7 @@
 # Flink Query Service (REST)
 
+> **Superseded 2026-12-23:** the dashboard server reads Fluss directly (see [`../docs/assumptions.md`](../docs/assumptions.md)). Not deployed.
+
 One Java 25 application that replaces the Query API, the Flink SQL Gateway and the Flink query jobs.
 It uses the Flink Table API in remote mode: each request becomes one bounded **batch** job on a Flink
 session cluster that reads Fluss tables, and the rows come back as JSON.

@@ -1,19 +1,15 @@
-workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter with official alerts and measured weather. Apache Fluss and Flink underneath, a Next.js dashboard on top." {
+workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter with official alerts and measured weather. Apache Fluss and Flink underneath, a Rust GPUI (WebAssembly) dashboard on top." {
 
     // Assumptions to verify before building (marked VERIFY in the model):
     //  1. Fluss uses ZooKeeper for cluster metadata.
-    //  2. The Flink Query Service (Java 25, Flink Table API, remote mode) can submit bounded batch
-    //     jobs to a Flink session cluster over its REST port, and those jobs can read Fluss result
-    //     tables through the Fluss Flink connector. Check which batch read patterns work on the
-    //     pinned versions (point lookup, scan with limit, full scan) and that the connector jar
-    //     can be shipped with each job (FLINK_PIPELINE_JARS).
-    //  3. Every query is a Flink batch job: expect seconds, not milliseconds. Mitigation: a permit
-    //     cap (HTTP 429 when full), short Cache-Control from the Next.js route handlers, and a few
-    //     seconds of Cloudflare caching. Measure in the spike.
-    //  4. Public safety: only the Next.js app is public. The Query Service listens on the internal
-    //     network and trusts one bearer token held in the Next.js server environment. The route
-    //     handlers own the SQL templates and check place IDs against the watchlist, so visitors
-    //     never send SQL. The service still checks that each statement is a single query.
+    //  2. The dashboard server can read the Fluss result tables with fluss-rs (change logs of primary-key
+    //     tables, lookups) without Flink. To be proven in a spike (#361).
+    //  3. The server answers from an in-memory view, so responses take milliseconds and Fluss load does
+    //     not grow with the number of visitors. Short Cache-Control and a few seconds of Cloudflare
+    //     caching. Measure under load (#360).
+    //  4. Public safety: only the dashboard server is public; Fluss stays on the internal network. The
+    //     server offers fixed routes and checks place IDs against the watchlist, so visitors never send a
+    //     query. The WebAssembly app is public code: no secrets in it.
     //  5. Environment Canada alerts can be consumed through AMQP (proven, docs/spikes/ec-alerts.md).
     //  6. Open-Meteo free API terms allow this use (non-commercial, attribution required; settled,
     //     docs/spikes/open-meteo.md).
@@ -21,11 +17,14 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
     //     version (proven, docs/spikes/fluss-rs.md). Fallback: the Java client; only technology
     //     labels would change.
     //  8. Watchlist, keyword lists and table schemas are shared as data files and Fluss DDL.
-    //  9. Gate for the query path: if batch queries are too slow under concurrent visitors, the
-    //     streaming jobs also sink hot result tables into a small serving store that the dashboard
-    //     reads directly. Not added without approval.
+    //  9. After a restart the server rebuilds its view from Fluss in acceptable time and memory, and is not
+    //     ready until then (#361).
     // 10. History is tiered to Apache Paimon (Fluss datalake format "paimon"). Check the Paimon
     //     version supported by the pinned Fluss release.
+    // 11. GPUI runs in the browser through gpui_platform_web (gpui 0.3.0, pre-1.0): WebGPU with a
+    //     WebGL2 fallback, single-threaded build on stable Rust (the multithreaded default needs
+    //     nightly and COOP/COEP headers). Spike before building: custom charts, both renderers,
+    //     mobile browsers, text input, bundle size, and screen reader support (not documented for web).
 
     model {
 
@@ -43,29 +42,20 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         // ---------- The system ----------
         weatherPulse = softwareSystem "Chatter vs. Reality" "Compares what people say, what officials issue and what instruments measure, per place." {
 
-            dashboard = container "Dashboard" "Charts for the visitor; route handlers run the registered queries." "Next.js (React, TypeScript)" "Web Browser" {
+            dashboard = container "Dashboard app" "Charts for the visitor, drawn on a canvas in the browser." "Rust, GPUI, WebAssembly (VERIFY)" "Web Browser" {
                 properties {
-                    "Details" "Pages and custom charts (place picker, status banner, three lanes, world strip). Server-side route handlers hold the registered SQL templates, check place IDs against the watchlist, call the Query Service with a server-only token, and return short-cached JSON. The page polls every 15 to 30 seconds."
+                    "Details" "Single-window GPUI app with custom charts (place picker, status banner, three lanes, world strip). Uses gpui_platform_web: WebGPU, WebGL2 fallback, single-threaded on stable Rust. Polls the dashboard server every 15 to 30 seconds. Holds no token and no SQL."
                 }
             }
 
-            queryService = container "Flink Query Service" "REST in, bounded Flink batch job, JSON rows out. Internal only." "Java 25, Flink Table API (VERIFY)" {
+            dashboardServer = container "Dashboard server" "Serves the WASM bundle and place data from an in-memory view of the result tables. The only public service." "Rust, axum, fluss-rs (VERIFY)" {
                 properties {
-                    "Details" "POST /v1/queries runs one SQL query as a batch job on the query cluster through the Table API in remote mode and returns the rows. Admission never queues: 429 when all permits are used. DELETE /v1/queries/{id} cancels."
+                    "Details" "Serves the static page and WebAssembly bundle. Keeps a current copy of the result tables in memory, checks place IDs against the watchlist, and returns short-cached JSON. Visitors never send a query."
                 }
-                restEndpoint = component "REST endpoint" "Strict JSON, body size limit." "JDK HttpServer"
-                authGuard = component "Auth and origin guard" "Bearer token and Origin check." "Java"
-                sqlValidator = component "SQL validator" "Single query only." "Java"
-                admission = component "Admission control" "Permits, timeout, row cap." "Semaphore, timer"
-                queryLifecycle = component "Query lifecycle" "Submit, collect, cancel, clean up." "Java (virtual threads)"
-                tableSession = component "Table API session" "Batch environment, Fluss catalog." "Flink Table API"
-                resultMapper = component "Result mapper" "Rows to JSON-safe values." "Java"
-            }
-
-            queryCluster = container "Flink query cluster" "Runs the batch jobs for visitor queries." "Flink session cluster (batch)" {
-                properties {
-                    "Details" "Dedicated session cluster, separate from the streaming jobs so visitor queries cannot disturb ingestion. Reads the small Fluss result tables."
-                }
+                apiRoutes = component "API routes" "One JSON route per page element; place check." "axum"
+                staticFiles = component "Static files" "Page and WASM bundle." "axum"
+                resultView = component "Result view" "Current results per place, in memory." "Rust"
+                flussReader = component "Fluss reader" "Loads the result tables and follows their changes." "fluss-rs (VERIFY)"
             }
 
             collectors = container "Collectors" "Read the sources, extract fields, write events." "Rust, Tokio, fluss-rs" {
@@ -109,12 +99,10 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         visitor -> dashboard "Opens page, picks a place" "HTTPS"
         maintainer -> collectors "Edits watchlist" "Config files"
         maintainer -> flinkJobs "Deploys jobs" "Flink REST"
-        maintainer -> queryService "Sets limits and token" "Env variables"
 
-        dashboard -> queryService "Runs registered queries (VERIFY)" "REST, bearer token"
-        queryService -> dashboard "Returns rows" "JSON"
-        queryService -> queryCluster "Submits batch job per query (VERIFY)" "Table API, remote mode"
-        queryCluster -> fluss "Reads result tables (VERIFY)" "Fluss Flink connector"
+        dashboardServer -> dashboard "Serves page and WASM bundle" "HTTPS"
+        dashboard -> dashboardServer "Polls place data" "HTTPS, JSON"
+        dashboardServer -> fluss "Reads result tables and their changes (VERIFY)" "fluss-rs"
 
         collectors -> bluesky "Reads posts" "WebSocket"
         collectors -> eccc "Receives alerts" "AMQP or HTTPS"
@@ -128,15 +116,12 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         fluss -> zookeeper "Stores metadata" "ZooKeeper protocol"
         fluss -> lakehouse "Tiers history to Paimon" "Tiering service"
 
-        // ---------- Relationships: Query Service components ----------
-        dashboard -> restEndpoint "Sends SQL, gets rows" "REST, bearer token"
-        restEndpoint -> authGuard "Checks token"
-        restEndpoint -> sqlValidator "Validates SQL"
-        restEndpoint -> admission "Asks for a permit"
-        admission -> queryLifecycle "Starts query"
-        queryLifecycle -> tableSession "Plans and submits"
-        queryLifecycle -> resultMapper "Maps rows"
-        tableSession -> queryCluster "Submits batch job" "Table API, remote mode"
+        // ---------- Relationships: Dashboard server components ----------
+        dashboard -> apiRoutes "Polls place data" "HTTPS, JSON"
+        staticFiles -> dashboard "Serves page and WASM bundle" "HTTPS"
+        apiRoutes -> resultView "Reads current results"
+        flussReader -> resultView "Updates"
+        flussReader -> fluss "Reads result tables and changes (VERIFY)" "fluss-rs"
 
         // ---------- Relationships: Collectors components ----------
         jetstreamReader -> bluesky "Reads posts" "WebSocket"
@@ -161,29 +146,28 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
 
         // ---------- Deployment: production (K3s cluster on Oracle Cloud) ----------
         // The collectors, Fluss and Flink run on the same K3s cluster as the rest of the Streamhouse platform
-        // (arm64 nodes, images pinned by digest). Only the dashboard is reachable from the internet.
+        // (arm64 nodes, images pinned by digest). Only the dashboard server is reachable from the internet.
         deploymentEnvironment "Production" {
 
             deploymentNode "Visitor device" "" "Browser" {
-                browserNode = infrastructureNode "Web browser" "Charts, polls API routes." "Any modern browser"
+                deploymentNode "Web browser" "Runs the GPUI app." "WebAssembly, WebGPU or WebGL2" {
+                    dashboardInstance = containerInstance dashboard
+                }
             }
 
             deploymentNode "Cloudflare" "" "CDN and WAF" {
-                edge = infrastructureNode "Edge cache" "Caches API responses about 15 s." "Cloudflare proxy"
+                edge = infrastructureNode "Edge cache" "Caches API responses about 15 s and the WASM bundle." "Cloudflare proxy"
             }
 
             deploymentNode "K3s cluster" "Oracle Cloud Infrastructure, arm64 nodes, Helm-managed platform." "Kubernetes (K3s)" {
-                ingress = infrastructureNode "Ingress" "TLS and routing; dashboard only." "K3s ingress controller (VERIFY)"
+                ingress = infrastructureNode "Ingress" "TLS and routing; dashboard server only." "K3s ingress controller (VERIFY)"
 
                 deploymentNode "Namespace social-media" "Demo workloads, images by digest from GHCR." "Kubernetes namespace" {
                     deploymentNode "Web" "" "Deployment" {
-                        dashboardInstance = containerInstance dashboard
+                        dashboardServerInstance = containerInstance dashboardServer
                     }
                     deploymentNode "Ingest" "One Deployment per reader; the watchlist loader runs as a Job." "Deployments (static Rust binaries)" {
                         collectorsInstance = containerInstance collectors
-                    }
-                    deploymentNode "Query" "Internal only." "Deployment" {
-                        queryServiceInstance = containerInstance queryService
                     }
                 }
                 deploymentNode "Namespace fluss" "Platform component, internal only." "Kubernetes namespace" {
@@ -193,9 +177,8 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                     }
                 }
                 deploymentNode "Namespace flink" "Platform component (Flink operator, session cluster, SQL gateway)." "Kubernetes namespace" {
-                    deploymentNode "Streaming and query jobs" "" "Flink session clusters" {
+                    deploymentNode "Streaming jobs" "" "Flink session cluster" {
                         flinkInstance = containerInstance flinkJobs
-                        queryClusterInstance = containerInstance queryCluster
                     }
                 }
             }
@@ -204,9 +187,9 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                 lakehouseInstance = containerInstance lakehouse
             }
 
-            browserNode -> edge "Loads page, polls API" "HTTPS"
+            dashboardInstance -> edge "Loads bundle, polls API" "HTTPS"
             edge -> ingress "Forwards requests" "HTTPS"
-            ingress -> dashboardInstance "Routes traffic" "HTTP"
+            ingress -> dashboardServerInstance "Routes traffic" "HTTP"
         }
     }
 
@@ -218,7 +201,7 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         }
 
         container weatherPulse "Containers" "Overview without the external sources. See IngestPath and QueryPath for detail." {
-            include visitor dashboard queryService queryCluster collectors fluss zookeeper flinkJobs lakehouse
+            include visitor dashboard dashboardServer collectors fluss zookeeper flinkJobs lakehouse
             autoLayout lr 400 300
         }
 
@@ -227,12 +210,12 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
             autoLayout lr 400 250
         }
 
-        container weatherPulse "QueryPath" "Visitor to Next.js to Query Service to the Flink query cluster to Fluss." {
-            include visitor dashboard queryService queryCluster fluss
+        container weatherPulse "QueryPath" "Visitor to GPUI app to dashboard server to Fluss." {
+            include visitor dashboard dashboardServer fluss
             autoLayout lr 450 300
         }
 
-        component queryService "QueryServiceComponents" "Inside the Flink Query Service." {
+        component dashboardServer "DashboardServerComponents" "Inside the dashboard server." {
             include *
             autoLayout lr 400 250
         }
@@ -252,20 +235,18 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
             collectors -> bluesky "2. Receives posts about wind"
             collectors -> fluss "3. Writes extracted events"
             flinkJobs -> fluss "4. Reads events, writes status rows"
-            visitor -> dashboard "5. Page polls for Vancouver"
-            dashboard -> queryService "6. Runs the place-status query"
-            queryService -> queryCluster "7. Submits a batch job"
-            queryCluster -> fluss "8. Reads the result rows"
-            queryService -> dashboard "9. Returns JSON rows"
+            visitor -> dashboard "5. Watches Vancouver"
+            dashboard -> dashboardServer "6. App polls for Vancouver"
+            dashboardServer -> fluss "7. Reads the changed status rows"
+            dashboardServer -> dashboard "8. Returns JSON, app redraws"
             autoLayout lr 300 250
         }
 
-        dynamic weatherPulse "PlacePageQuery" "A visitor picks a place: edge cache, or one Flink batch query on a miss." {
-            visitor -> dashboard "1. Picks Calgary"
-            dashboard -> queryService "2. Sends place-status SQL"
-            queryService -> queryCluster "3. Takes a permit, submits job"
-            queryCluster -> fluss "4. Reads Calgary rows"
-            queryService -> dashboard "5. Returns rows, cached briefly"
+        dynamic weatherPulse "PlacePageQuery" "A visitor picks a place: edge cache, or the dashboard server's in-memory view." {
+            dashboardServer -> fluss "1. Keeps its view current"
+            visitor -> dashboard "2. Picks Calgary"
+            dashboard -> dashboardServer "3. Requests Calgary status"
+            dashboardServer -> dashboard "4. Returns JSON from memory, cached briefly"
             autoLayout lr 300 250
         }
 
