@@ -5,7 +5,7 @@ Fluss DDL shared by the collectors (Rust), Flink jobs and Live API. Per the mode
 - `fluss/log/`: replayable normalized event log tables (posts, alerts, observations, quakes).
 - `fluss/pk/`: primary-key tables for latest state, the watchlist dimension and the reader cursors.
 
-All tables live in the Fluss database `social`. `classified_events` is written by the Flink enrich job (`flink-jobs/enrich`) `chatter_scores` by the baseline job (`flink-jobs/baseline`) and `gap_scores` by the gap job (`flink-jobs/gap-scorer`); dashboard result tables are not here yet.
+All tables live in the Fluss database `social`. `classified_events` is written by the Flink enrich job (`flink-jobs/enrich`) `chatter_scores` by the baseline job (`flink-jobs/baseline`) and `gap_scores` by the gap job (`flink-jobs/gap-scorer`). The dashboard server reads these tables directly; see [`../docs/dashboard-data.md`](../docs/dashboard-data.md).
 
 ## Tables
 

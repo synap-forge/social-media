@@ -80,7 +80,6 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
                 enricher = component "Enrich and classify" "Join watchlist, set topic and severity." "Flink SQL"
                 baselineScorer = component "Baseline scorer" "Hour-of-week z-score per place." "Flink SQL"
                 gapScorer = component "Gap scorer" "Chatter minus measured severity, lead/lag." "Flink Java"
-                resultWriter = component "Result writer" "Upserts dashboard-ready tables." "Flink SQL"
             }
 
             lakehouse = container "Lakehouse" "Tiered history for backtests." "Apache Paimon on object storage" "Database"
@@ -140,9 +139,8 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         // ---------- Relationships: Flink streaming job components ----------
         enricher -> baselineScorer "Classified events"
         baselineScorer -> gapScorer "Z-scores"
-        gapScorer -> resultWriter "Gap scores"
         enricher -> fluss "Reads event logs" "Fluss Flink connector"
-        resultWriter -> fluss "Upserts results" "Fluss Flink connector"
+        gapScorer -> fluss "Upserts gap scores" "Fluss Flink connector"
 
         // ---------- Deployment: production (K3s cluster on Oracle Cloud) ----------
         // The collectors, Fluss and Flink run on the same K3s cluster as the rest of the Streamhouse platform
