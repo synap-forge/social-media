@@ -42,9 +42,9 @@ workspace "Chatter vs. Reality" "Public real-time demo comparing Bluesky chatter
         // ---------- The system ----------
         weatherPulse = softwareSystem "Chatter vs. Reality" "Compares what people say, what officials issue and what instruments measure, per place." {
 
-            dashboard = container "Dashboard app" "Charts for the visitor, drawn on a canvas in the browser." "Rust, GPUI, WebAssembly (VERIFY)" "Web Browser" {
+            dashboard = container "Dashboard app" "Charts for the visitor: one GPUI app, run natively on the desktop or as WebAssembly in the browser." "Rust, GPUI, native and WebAssembly" "Web Browser" {
                 properties {
-                    "Details" "Single-window GPUI app with custom charts (place picker, status banner, three lanes, world strip). Uses gpui_platform_web: WebGPU, WebGL2 fallback, single-threaded on stable Rust. Polls the dashboard server every 15 to 30 seconds. Holds no token and no SQL."
+                    "Details" "Desktop and web from one code base. Single-window GPUI app with custom charts (place picker, status banner, three lanes, world strip). Uses gpui_platform_web: WebGPU, WebGL2 fallback, single-threaded on stable Rust. Polls the dashboard server every 15 to 30 seconds. Holds no token and no SQL."
                 }
             }
 

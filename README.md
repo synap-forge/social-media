@@ -10,7 +10,8 @@ Public real-time demo that compares Bluesky chatter with official alerts and mea
 | [`infra/`](infra/) | Deployment | `k3s-soak/` manifests for the 24-hour test. The demo's own deployment on K3s is task #370. |
 | [`Backup/flink-query-service/`](Backup/flink-query-service/) | none in the model | Superseded 2026-12-23 by the dashboard server reading Fluss. Kept for reference (#374). |
 | [`Backup/live-api/`](Backup/live-api/) | none in the model | Empty. Not needed; kept for reference (#374). |
-| [`web/`](web/) | Dashboard | Empty. GPUI app (#375, #363); the server is #362. |
+| [`dashboard/`](dashboard/) | Dashboard app | GPUI dashboard for desktop and web, with live data from the dashboard server (#363). |
+| [`web/`](web/) | none | Empty, replaced by `dashboard/`. |
 | [`docs/`](docs/) | Versions, assumptions, privacy, runbook, spikes | Markdown |
 
 The Flink streaming jobs and the lakehouse (Paimon) have no folder yet (#354 to #358, #366).

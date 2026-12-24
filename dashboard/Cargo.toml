@@ -1,0 +1,29 @@
+# Its own workspace: GPUI's dependency tree is large and has nothing to do with the collectors.
+[workspace]
+
+[package]
+name = "dashboard"
+description = "The Chatter vs. Reality app: one GPUI code base, built as a desktop app and as WebAssembly."
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+gpui = "0.3.0"
+# Without the default `multithreaded` feature: threads in the browser need nightly Rust and special response headers.
+gpui_platform = { version = "0.3.0", default-features = false, features = ["font-kit"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+ureq = "3"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gloo-net = { version = "0.6", default-features = false, features = ["http"] }
+# No `strip`: it removes the list of WebAssembly features that wasm-bindgen and wasm-opt need.
