@@ -1,0 +1,13 @@
+[package]
+name = "fluss-read-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fluss-rs = "1.0.0"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+lto = true
+strip = true
