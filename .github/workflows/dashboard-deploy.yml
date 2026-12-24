@@ -1,0 +1,52 @@
+name: Dashboard deploy (Cloudflare)
+
+# Builds the web version of the dashboard and publishes it to Cloudflare. Started by hand only (CI and CD stay
+# separate). Needs, in the `production` environment of the repository: the secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID, and the variable API_ORIGIN (the public address of the dashboard server).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: dashboard
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: dashboard
+
+      - name: Trunk
+        run: cargo install trunk --version 0.21.14 --locked
+
+      - name: Worker tests
+        run: node --test cloudflare/worker.test.mjs
+
+      - name: Build the web version
+        run: trunk build --release
+
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_ORIGIN: ${{ vars.API_ORIGIN }}
+        run: npx --yes wrangler@4.174.0 deploy --var "API_ORIGIN:${API_ORIGIN:?set the API_ORIGIN variable}"

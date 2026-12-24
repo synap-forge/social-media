@@ -1,0 +1,44 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.js";
+
+const env = { API_ORIGIN: "https://server.example", ASSETS: { fetch: async () => new Response("page") } };
+const ask = (path, init, using = env) => worker.fetch(new Request(`https://dash.example${path}`, init), using);
+
+function upstream(t, answer) {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    seen.push({ url: String(url), init });
+    return answer();
+  });
+  return seen;
+}
+
+test("passes a read on, without the query or the visitor's headers", async (t) => {
+  const seen = upstream(t, () => Response.json([], { headers: { "set-cookie": "a=b", etag: '"1"' } }));
+  const response = await ask("/api/world?x=1", { headers: { cookie: "secret", authorization: "secret" } });
+  assert.equal(response.status, 200);
+  assert.equal(seen[0].url, "https://server.example/api/world");
+  assert.deepEqual(seen[0].init.headers, { accept: "application/json" });
+  assert.equal(response.headers.get("etag"), '"1"');
+  assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("cannot be pointed at another host", async (t) => {
+  const seen = upstream(t, () => Response.json([]));
+  await ask("/api//other.example/x");
+  assert.equal(new URL(seen[0].url).host, "server.example");
+});
+
+test("refuses writes, reports a missing or unreachable server", async (t) => {
+  upstream(t, () => {
+    throw new Error("down");
+  });
+  assert.equal((await ask("/api/world", { method: "POST" })).status, 405);
+  assert.equal((await ask("/api/world", {}, { ...env, API_ORIGIN: "" })).status, 503);
+  assert.equal((await ask("/api/world")).status, 502);
+});
+
+test("everything else is a static file", async () => {
+  assert.equal(await (await ask("/")).text(), "page");
+});
