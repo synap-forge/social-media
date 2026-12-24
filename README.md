@@ -8,8 +8,8 @@ Public real-time demo that compares Bluesky chatter with official alerts and mea
 | [`schemas/`](schemas/) | Fluss table definitions shared by all components | Fluss DDL, with a privacy check. Deployed. |
 | [`data/`](data/) | Watchlist, keywords and thresholds shared by collectors and Flink | JSON data files. 115 places. |
 | [`infra/`](infra/) | Deployment | `k3s-soak/` manifests for the 24-hour test. The demo's own deployment on K3s is task #370. |
-| [`flink-query-service/`](flink-query-service/) | none in the model | Superseded 2026-12-23 by the dashboard server reading Fluss. Delete or keep: owner decides (#374). |
-| [`live-api/`](live-api/) | none in the model | Empty. Not needed; removal waits for the owner (#374). |
+| [`Backup/flink-query-service/`](Backup/flink-query-service/) | none in the model | Superseded 2026-12-23 by the dashboard server reading Fluss. Kept for reference (#374). |
+| [`Backup/live-api/`](Backup/live-api/) | none in the model | Empty. Not needed; kept for reference (#374). |
 | [`web/`](web/) | Dashboard | Empty. GPUI app (#375, #363); the server is #362. |
 | [`docs/`](docs/) | Versions, assumptions, privacy, runbook, spikes | Markdown |
 
