@@ -48,3 +48,18 @@ The image is built like the collectors', from `jobs/social-media`:
 ```sh
 docker build -f collectors/Dockerfile --build-arg BIN=dashboard-server -t dashboard-server:dev .
 ```
+
+## In production
+
+`GET /api/places/{id}/dashboard` holds everything one place view shows (status, now, lanes, world, quakes) with an
+`ETag`; a request with a matching `If-None-Match` gets `304`.
+
+- At most `MAX_REQUESTS` (256) requests run at once, the rest get `503` with `Retry-After`; a request is cut off after
+  10 s. Rate limiting per visitor belongs to Cloudflare.
+- A table that takes over 120 s to load, or whose changes are silent for 90 s, is loaded again and reported as stale.
+- `/metrics` adds `dashboard_requests_total`, `dashboard_request_seconds`, `dashboard_requests_rejected_total`,
+  `dashboard_data_stale` and `dashboard_latest_hour_age_seconds`. The age is normally under about 2.5 hours, because
+  an hour is scored after it ends.
+
+Tried on the cluster (2026-12-24): with Fluss unreachable at start it stays up and not ready, then loads once it can.
+An outage while connected was tested with a scripted feed only.

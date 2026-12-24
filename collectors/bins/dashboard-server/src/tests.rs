@@ -2,6 +2,7 @@
 
 use crate::api::{App, router};
 use crate::follow::{Changes, Feed, FeedError, Shared, follow, now_ms};
+use crate::guard::Guard;
 use crate::view::{Alert, Change, GapRow, HOUR_MS, Quake, Row, TableKind, View};
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -25,7 +26,8 @@ fn app(view: Shared) -> (Router, String) {
         view,
         places: Arc::new(places),
     };
-    (router(app, &PathBuf::from("no-such-folder")), place)
+    let limits = Guard::new(16, Duration::from_secs(5));
+    (router(app, limits, &PathBuf::from("no-such-folder")), place)
 }
 
 async fn get(router: &Router, path: &str) -> (u16, Option<String>, Value) {
@@ -276,4 +278,140 @@ async fn serves_the_last_data_during_a_fluss_outage_and_reloads_after_it() {
     tokio::time::sleep(Duration::from_secs(60)).await;
     assert!(!shared.read().unwrap().stale());
     assert_eq!(posts(), 2, "the table was loaded again");
+}
+
+async fn fetch(router: &Router, path: &str, tag: Option<&str>) -> axum::response::Response {
+    let mut request = Request::get(path);
+    if let Some(tag) = tag {
+        request = request.header("if-none-match", tag);
+    }
+    router
+        .clone()
+        .oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn one_route_holds_the_whole_view_and_answers_304_until_it_changes() {
+    let place = data().places.iter().next().unwrap().id.as_str().to_string();
+    let shared = loaded(vec![gap(&place, "storm", HOUR, 9, "unexplained_chatter")]);
+    let (router, _) = app(shared.clone());
+    let path = format!("/api/places/{place}/dashboard");
+
+    let body = get(&router, &path).await.2;
+    for element in ["status", "now", "lanes"] {
+        let alone = get(&router, &format!("/api/places/{place}/{element}"))
+            .await
+            .2;
+        assert_eq!(body["data"][element], alone["data"], "{element}");
+    }
+    assert_eq!(
+        body["data"]["world"],
+        get(&router, "/api/world").await.2["data"]
+    );
+    assert_eq!(
+        body["data"]["quakes"],
+        get(&router, "/api/quakes").await.2["data"]
+    );
+
+    let first = fetch(&router, &path, None).await;
+    let tag = first.headers()["etag"].to_str().unwrap().to_string();
+    let again = fetch(&router, &path, Some(&tag)).await;
+    assert_eq!(again.status(), 304);
+    assert!(to_bytes(again.into_body(), 1).await.unwrap().is_empty());
+
+    shared.write().unwrap().mark_stale(TableKind::Gap);
+    assert_eq!(fetch(&router, &path, Some(&tag)).await.status(), 200);
+}
+
+#[tokio::test]
+async fn sets_security_headers_counts_requests_and_refuses_when_full() {
+    let places = Arc::new(data().places);
+    let app = App {
+        view: loaded(Vec::new()),
+        places,
+    };
+    let limits = Guard::new(0, Duration::from_secs(5));
+    let full = router(
+        app.clone(),
+        limits.clone(),
+        &PathBuf::from("no-such-folder"),
+    );
+    let refused = fetch(&full, "/api/world", None).await;
+    assert_eq!(refused.status(), 503);
+    assert_eq!(refused.headers()["retry-after"], "5");
+    assert_eq!(refused.headers()["x-content-type-options"], "nosniff");
+
+    let limits_ok = Guard::new(1, Duration::from_secs(5));
+    let open = router(app, limits_ok.clone(), &PathBuf::from("no-such-folder"));
+    let answered = fetch(&open, "/api/world", None).await;
+    assert_eq!(answered.headers()["x-frame-options"], "DENY");
+    assert!(answered.headers().contains_key("content-security-policy"));
+
+    assert!(
+        limits
+            .render()
+            .contains("dashboard_requests_rejected_total 1")
+    );
+    assert!(
+        limits_ok
+            .render()
+            .contains("dashboard_requests_total{class=\"2xx\"} 1")
+    );
+}
+
+/// Loads at first, then never answers again, as a connection that drops packets would.
+struct Silent {
+    opened: Mutex<u32>,
+}
+
+struct Never;
+
+impl Feed for Silent {
+    type Changes = Never;
+
+    async fn open(&self, _: TableKind) -> Result<(Vec<Row>, Never), FeedError> {
+        let first = {
+            let mut opened = self.opened.lock().unwrap();
+            *opened += 1;
+            *opened <= 4
+        };
+        if !first {
+            std::future::pending::<()>().await;
+        }
+        Ok((Vec::new(), Never))
+    }
+}
+
+impl Changes for Never {
+    async fn next(&mut self) -> Result<Vec<Change>, FeedError> {
+        std::future::pending().await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_feed_that_stops_answering_is_reported_as_stale() {
+    let shared = Shared::default();
+    let feed = Arc::new(Silent {
+        opened: Mutex::new(0),
+    });
+    let (_shutdown, token) = Shutdown::new();
+    for kind in TableKind::ALL {
+        tokio::spawn(follow(
+            feed.clone(),
+            kind,
+            shared.clone(),
+            Stats::new("test", None),
+            token.clone(),
+        ));
+    }
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert!(!shared.read().unwrap().stale());
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert!(shared.read().unwrap().stale());
+    assert!(shared.read().unwrap().ready());
+    // Loading that hangs is given up too, and tried again.
+    tokio::time::sleep(Duration::from_secs(600)).await;
+    assert!(*feed.opened.lock().unwrap() > 8);
 }

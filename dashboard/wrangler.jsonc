@@ -8,6 +8,6 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // The public address of the dashboard server (the tunnel, #367). Set it per environment; empty answers 503.
+  // The public address of the dashboard server, https://api.cognitivebridge.ai/dashboard (#367). Set it per environment; empty answers 503.
   "vars": { "API_ORIGIN": "" }
 }

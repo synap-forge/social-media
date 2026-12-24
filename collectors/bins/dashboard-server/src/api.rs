@@ -1,18 +1,20 @@
 //! The public routes, one per page element. Visitors choose a place id and nothing else.
 
 use crate::follow::{Shared, now_ms};
+use crate::guard::{Guard, guard};
 use crate::view::{GapRow, HOUR_MS, KEEP_HOURS, View};
 use axum::extract::{Path, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use event_model::codes::PlaceId;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
+use std::hash::{DefaultHasher, Hasher};
 use std::sync::Arc;
 use tower_http::services::ServeDir;
-use tower_http::set_header::SetResponseHeaderLayer;
 use watchlist::{Place, Places};
 
 const CACHE: &str = "public, max-age=5";
@@ -23,20 +25,18 @@ pub struct App {
     pub places: Arc<Places>,
 }
 
-pub fn router(app: App, static_dir: &std::path::Path) -> Router {
+pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Router {
     Router::new()
         .route("/api/places", get(places))
         .route("/api/places/{id}/status", get(status))
         .route("/api/places/{id}/now", get(now))
         .route("/api/places/{id}/lanes", get(lanes))
+        .route("/api/places/{id}/dashboard", get(dashboard))
         .route("/api/world", get(world))
         .route("/api/quakes", get(quakes))
         .route("/api/{*rest}", get(|| async { Refusal::NoSuchRoute }))
         .fallback_service(ServeDir::new(static_dir))
-        .layer(SetResponseHeaderLayer::if_not_present(
-            header::X_CONTENT_TYPE_OPTIONS,
-            HeaderValue::from_static("nosniff"),
-        ))
+        .layer(from_fn_with_state(limits, guard))
         .with_state(app)
 }
 
@@ -162,29 +162,36 @@ fn banner<'a>(rows: impl Iterator<Item = &'a GapRow>, latest: Option<i64>) -> St
     }
 }
 
+fn status_of(view: &View, place: &str) -> Status {
+    let latest = view.latest_hour();
+    banner(
+        view.gaps()
+            .filter(|r| r.place_id == place && Some(r.hour_ms) == latest),
+        latest,
+    )
+}
+
 async fn status(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
-    answer(&app, |view| {
-        let latest = view.latest_hour();
-        banner(
-            view.gaps()
-                .filter(|r| r.place_id == place && Some(r.hour_ms) == latest),
-            latest,
-        )
-    })
+    answer(&app, |view| status_of(view, &place))
+}
+
+#[derive(Serialize)]
+struct Now {
+    weather: Option<crate::view::Observation>,
+    alerts: Vec<crate::view::Alert>,
+}
+
+fn now_of(view: &View, place: &str) -> Now {
+    Now {
+        weather: view.observation(place).cloned(),
+        alerts: view.alerts(place, now_ms()).into_iter().cloned().collect(),
+    }
 }
 
 async fn now(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
-    #[derive(Serialize)]
-    struct Now {
-        weather: Option<crate::view::Observation>,
-        alerts: Vec<crate::view::Alert>,
-    }
     let place = known(&app, &id)?.id.as_str().to_string();
-    answer(&app, |view| Now {
-        weather: view.observation(&place).cloned(),
-        alerts: view.alerts(&place, now_ms()).into_iter().cloned().collect(),
-    })
+    answer(&app, |view| now_of(view, &place))
 }
 
 #[derive(Serialize)]
@@ -209,87 +216,146 @@ struct Hour {
 }
 
 /// The three lanes: the last 48 scored hours, oldest first, quiet hours included.
+fn lanes_of(view: &View, place: &str) -> Vec<Hour> {
+    let Some(latest) = view.latest_hour() else {
+        return Vec::new();
+    };
+    let mut rows: Vec<&GapRow> = view.gaps().filter(|r| r.place_id == place).collect();
+    rows.sort_by(|a, b| (a.hour_ms, &a.topic).cmp(&(b.hour_ms, &b.topic)));
+    (0..KEEP_HOURS)
+        .rev()
+        .map(|back| {
+            let hour_ms = latest - back * HOUR_MS;
+            let of_hour: Vec<&&GapRow> = rows.iter().filter(|r| r.hour_ms == hour_ms).collect();
+            let quiet = of_hour.is_empty();
+            Hour {
+                hour_ms,
+                alert: of_hour.iter().map(|r| r.alert_severity).max().unwrap_or(0),
+                measured: of_hour
+                    .iter()
+                    .map(|r| r.measured_severity)
+                    .max()
+                    .unwrap_or(0),
+                posts: of_hour.iter().map(|r| r.posts).sum(),
+                chatter_level: if quiet {
+                    Some(0)
+                } else {
+                    of_hour.iter().filter_map(|r| r.chatter_level).max()
+                },
+                topics: of_hour
+                    .iter()
+                    .map(|r| Topic {
+                        topic: r.topic.clone(),
+                        posts: r.posts,
+                        chatter_level: r.chatter_level,
+                        zscore: r.zscore,
+                        alert: r.alert_severity,
+                        measured: r.measured_severity,
+                    })
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
 async fn lanes(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
-    answer(&app, |view| {
-        let Some(latest) = view.latest_hour() else {
-            return Vec::new();
-        };
-        let mut rows: Vec<&GapRow> = view.gaps().filter(|r| r.place_id == place).collect();
-        rows.sort_by(|a, b| (a.hour_ms, &a.topic).cmp(&(b.hour_ms, &b.topic)));
-        (0..KEEP_HOURS)
-            .rev()
-            .map(|back| {
-                let hour_ms = latest - back * HOUR_MS;
-                let of_hour: Vec<&&GapRow> = rows.iter().filter(|r| r.hour_ms == hour_ms).collect();
-                let quiet = of_hour.is_empty();
-                Hour {
-                    hour_ms,
-                    alert: of_hour.iter().map(|r| r.alert_severity).max().unwrap_or(0),
-                    measured: of_hour
-                        .iter()
-                        .map(|r| r.measured_severity)
-                        .max()
-                        .unwrap_or(0),
-                    posts: of_hour.iter().map(|r| r.posts).sum(),
-                    chatter_level: if quiet {
-                        Some(0)
-                    } else {
-                        of_hour.iter().filter_map(|r| r.chatter_level).max()
-                    },
-                    topics: of_hour
-                        .iter()
-                        .map(|r| Topic {
-                            topic: r.topic.clone(),
-                            posts: r.posts,
-                            chatter_level: r.chatter_level,
-                            zscore: r.zscore,
-                            alert: r.alert_severity,
-                            measured: r.measured_severity,
-                        })
-                        .collect(),
-                }
-            })
-            .collect()
-    })
+    answer(&app, |view| lanes_of(view, &place))
+}
+
+#[derive(Serialize)]
+struct Spot<'a> {
+    id: &'a str,
+    latitude: f64,
+    longitude: f64,
+    #[serde(flatten)]
+    status: Status,
 }
 
 /// The world strip: the banner of every place.
-async fn world(State(app): State<App>) -> Result<Response, Refusal> {
-    #[derive(Serialize)]
-    struct Spot<'a> {
-        id: &'a str,
-        latitude: f64,
-        longitude: f64,
-        #[serde(flatten)]
-        status: Status,
+fn world_of<'a>(app: &'a App, view: &View) -> Vec<Spot<'a>> {
+    let latest = view.latest_hour();
+    let mut rows: HashMap<&str, Vec<&GapRow>> = HashMap::new();
+    for r in view.gaps().filter(|r| Some(r.hour_ms) == latest) {
+        rows.entry(r.place_id.as_str()).or_default().push(r);
     }
-    answer(&app, |view| {
-        let latest = view.latest_hour();
-        let mut rows: HashMap<&str, Vec<&GapRow>> = HashMap::new();
-        for r in view.gaps().filter(|r| Some(r.hour_ms) == latest) {
-            rows.entry(r.place_id.as_str()).or_default().push(r);
-        }
-        app.places
-            .iter()
-            .map(|p| Spot {
-                id: p.id.as_str(),
-                latitude: p.latitude,
-                longitude: p.longitude,
-                status: banner(
-                    rows.get(p.id.as_str()).into_iter().flatten().copied(),
-                    latest,
-                ),
-            })
-            .collect::<Vec<_>>()
-    })
+    app.places
+        .iter()
+        .map(|p| Spot {
+            id: p.id.as_str(),
+            latitude: p.latitude,
+            longitude: p.longitude,
+            status: banner(
+                rows.get(p.id.as_str()).into_iter().flatten().copied(),
+                latest,
+            ),
+        })
+        .collect()
+}
+
+async fn world(State(app): State<App>) -> Result<Response, Refusal> {
+    answer(&app, |view| world_of(&app, view))
+}
+
+fn quakes_of(view: &View) -> Vec<crate::view::Quake> {
+    view.quakes(now_ms()).into_iter().cloned().collect()
 }
 
 async fn quakes(State(app): State<App>) -> Result<Response, Refusal> {
-    answer(&app, |view| {
-        view.quakes(now_ms())
-            .into_iter()
-            .cloned()
-            .collect::<Vec<_>>()
+    answer(&app, quakes_of)
+}
+
+/// Everything one place view shows, in one request. The `ETag` is of the content, so a client that sends it back gets
+/// `304` and no body while nothing has changed.
+async fn dashboard(
+    State(app): State<App>,
+    Path(id): Path<String>,
+    request: HeaderMap,
+) -> Result<Response, Refusal> {
+    #[derive(Serialize)]
+    struct Everything<'a> {
+        status: Status,
+        now: Now,
+        lanes: Vec<Hour>,
+        world: Vec<Spot<'a>>,
+        quakes: Vec<crate::view::Quake>,
+    }
+    let place = known(&app, &id)?.id.as_str().to_string();
+    let response = {
+        let view = app.view.read().unwrap();
+        if !view.ready() {
+            return Err(Refusal::Loading);
+        }
+        serde_json::to_vec(&Body {
+            stale: view.stale(),
+            as_of_hour_ms: view.latest_hour(),
+            data: Everything {
+                status: status_of(&view, &place),
+                now: now_of(&view, &place),
+                lanes: lanes_of(&view, &place),
+                world: world_of(&app, &view),
+                quakes: quakes_of(&view),
+            },
+        })
+    };
+    let body = response.expect("plain data always serialises");
+    let mut hash = DefaultHasher::new();
+    hash.write(&body);
+    let etag = format!("\"{:016x}\"", hash.finish());
+    let unchanged = request
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|sent| {
+            sent.split(',')
+                .any(|t| t.trim().trim_start_matches("W/") == etag)
+        });
+    let headers = [
+        (header::CACHE_CONTROL, CACHE.to_string()),
+        (header::ETAG, etag),
+    ];
+    Ok(if unchanged {
+        (StatusCode::NOT_MODIFIED, headers).into_response()
+    } else {
+        (headers, [(header::CONTENT_TYPE, "application/json")], body).into_response()
     })
 }

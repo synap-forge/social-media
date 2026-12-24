@@ -2,7 +2,7 @@ name: Dashboard deploy (Cloudflare)
 
 # Builds the web version of the dashboard and publishes it to Cloudflare. Started by hand only (CI and CD stay
 # separate). Needs, in the `production` environment of the repository: the secrets CLOUDFLARE_API_TOKEN and
-# CLOUDFLARE_ACCOUNT_ID, and the variable API_ORIGIN (the public address of the dashboard server).
+# CLOUDFLARE_ACCOUNT_ID, and the variable API_ORIGIN (https://api.cognitivebridge.ai/dashboard).
 
 on:
   workflow_dispatch:

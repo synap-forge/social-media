@@ -2,11 +2,13 @@
 //! it as JSON, with the static page. Visitors never send a query, and Fluss load does not depend on their number.
 //!
 //! Settings: `FLUSS_BOOTSTRAP` (required), `FLUSS_DATABASE` (`social`), `DATA_DIR` (`data`), `HTTP_ADDR`
-//! (`0.0.0.0:8000`, public), `STATIC_DIR` (`web`), `HEALTH_ADDR` (`0.0.0.0:8080`, internal: `/healthz`, `/metrics`).
+//! (`0.0.0.0:8000`, public), `STATIC_DIR` (`web`), `HEALTH_ADDR` (`0.0.0.0:8080`, internal: `/healthz`, `/metrics`),
+//! `MAX_REQUESTS` (256 at once).
 
 mod api;
 mod fluss;
 mod follow;
+mod guard;
 mod view;
 
 #[cfg(test)]
@@ -17,6 +19,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::Duration;
 use watchlist::Data;
 
 #[tokio::main]
@@ -31,11 +34,12 @@ async fn main() -> ExitCode {
 }
 
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let (rt, (http_addr, static_dir)) = Runtime::start("dashboard-server", |r| {
+    let (rt, (http_addr, static_dir, max_requests)) = Runtime::start("dashboard-server", |r| {
         let default: SocketAddr = ([0, 0, 0, 0], 8000).into();
         (
             r.parse_or("HTTP_ADDR", default),
             PathBuf::from(r.text_or("STATIC_DIR", "web")),
+            r.parse_or("MAX_REQUESTS", 256usize),
         )
     })
     .await?;
@@ -56,6 +60,20 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         ));
     }
 
+    let limits = guard::Guard::new(max_requests, Duration::from_secs(10));
+    let (metrics_limits, metrics_view) = (limits.clone(), shared.clone());
+    rt.stats.attach_metrics(move || {
+        let view = metrics_view.read().unwrap();
+        let age = view
+            .latest_hour()
+            .map_or(-1, |hour| (follow::now_ms() - hour) / 1000);
+        format!(
+            "{}# TYPE dashboard_data_stale gauge\ndashboard_data_stale {}\n# TYPE dashboard_latest_hour_age_seconds gauge\ndashboard_latest_hour_age_seconds {age}\n",
+            metrics_limits.render(),
+            u8::from(view.stale())
+        )
+    });
+
     let app = api::App {
         view: shared,
         places: Arc::new(data.places),
@@ -63,7 +81,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(http_addr).await?;
     tracing::info!(%http_addr, "serving the page");
     let token = rt.shutdown_token.clone();
-    axum::serve(listener, api::router(app, &static_dir))
+    axum::serve(listener, api::router(app, limits, &static_dir))
         .with_graceful_shutdown(async move { token.cancelled().await })
         .await?;
     rt.finish().await;

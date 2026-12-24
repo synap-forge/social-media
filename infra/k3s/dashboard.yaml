@@ -1,0 +1,105 @@
+# The dashboard server (Tasklane #381). Its only way in from the internet is ingress.yaml.
+# Apply with dashboard.sh; see README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard-server
+  namespace: social-media
+  labels:
+    app.kubernetes.io/name: dashboard-server
+    app.kubernetes.io/part-of: social-media
+spec:
+  replicas: 2 # each keeps its own copy of the results in memory
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dashboard-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dashboard-server
+        app.kubernetes.io/part-of: social-media
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dashboard-server
+          image: ghcr.io/synap-forge/social-media-dashboard-server@sha256:REPLACE_WITH_RELEASE_DIGEST
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: collectors-common
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: health
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /readyz, port: health }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: health }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-server
+  namespace: social-media
+spec:
+  selector:
+    app.kubernetes.io/name: dashboard-server
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# The server: reached by Traefik (and scraped by monitoring); it reaches only DNS and Fluss.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dashboard-server
+  namespace: social-media
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dashboard-server
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports: [{ protocol: TCP, port: 8000 }]
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports: [{ protocol: TCP, port: 8080 }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: fluss

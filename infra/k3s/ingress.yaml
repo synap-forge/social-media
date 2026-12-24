@@ -1,0 +1,51 @@
+# The public API (Tasklane #367): https://api.cognitivebridge.ai/dashboard/api/... on the cluster's Traefik, used by
+# the web app (through its Cloudflare Worker) and the desktop app. Only /api is routed; health and metrics are not.
+# The host is shared with other services, each under its own path. This Ingress owns the host's certificate, so another
+# service's Ingress has no `tls` block and no cert-manager annotation (Traefik serves this certificate for it too).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dashboard-strip-prefix
+  namespace: social-media
+spec:
+  stripPrefix:
+    prefixes: ["/dashboard"]
+---
+# A ceiling for the whole host, not per visitor: behind the cluster's load balancer Traefik does not see client addresses.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dashboard-rate-limit
+  namespace: social-media
+spec:
+  rateLimit:
+    average: 100
+    burst: 200
+    sourceCriterion:
+      requestHost: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dashboard-api
+  namespace: social-media
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: social-media-dashboard-rate-limit@kubernetescrd,social-media-dashboard-strip-prefix@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [api.cognitivebridge.ai]
+      secretName: dashboard-api-tls
+  rules:
+    - host: api.cognitivebridge.ai
+      http:
+        paths:
+          - path: /dashboard/api
+            pathType: Prefix
+            backend:
+              service:
+                name: dashboard-server
+                port:
+                  name: http

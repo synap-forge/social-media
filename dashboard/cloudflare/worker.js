@@ -18,7 +18,8 @@ export default {
     if (!env.API_ORIGIN) return failure(503, "no server configured");
 
     // The path only: the server takes no query, and passing one on would get around the cache.
-    const target = new URL(url.pathname, env.API_ORIGIN);
+    // API_ORIGIN may carry a path (`/dashboard` behind the gateway), so it is joined, not resolved.
+    const target = new URL(env.API_ORIGIN.replace(/\/+$/, "") + url.pathname);
     let answer;
     try {
       answer = await fetch(target, {

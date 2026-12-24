@@ -28,6 +28,20 @@ pub type Shared = Arc<RwLock<View>>;
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LAST_RETRY: Duration = Duration::from_secs(30);
+/// Longest a table may take to load, and longest the changes may stay silent. A connection that drops packets gives no
+/// error of its own, so without these the data would grow old without being reported as stale. The Fluss feed answers
+/// at least every 30 s when all is well.
+const LOAD_LIMIT: Duration = Duration::from_secs(120);
+const SILENCE_LIMIT: Duration = Duration::from_secs(90);
+
+async fn within<T>(
+    limit: Duration,
+    work: impl Future<Output = Result<T, FeedError>>,
+) -> Result<T, FeedError> {
+    tokio::time::timeout(limit, work)
+        .await
+        .unwrap_or_else(|_| Err(format!("no answer within {} s", limit.as_secs()).into()))
+}
 
 pub fn now_ms() -> i64 {
     event_model::Timestamp::now().as_millis()
@@ -43,7 +57,7 @@ pub async fn follow<F: Feed>(
     let run = async {
         let mut retry = FIRST_RETRY;
         loop {
-            match feed.open(kind).await {
+            match within(LOAD_LIMIT, feed.open(kind)).await {
                 Ok((rows, mut changes)) => {
                     tracing::info!(table = kind.table(), rows = rows.len(), "table loaded");
                     let ready = {
@@ -56,7 +70,7 @@ pub async fn follow<F: Feed>(
                     }
                     retry = FIRST_RETRY;
                     let error = loop {
-                        match changes.next().await {
+                        match within(SILENCE_LIMIT, changes.next()).await {
                             Ok(found) => {
                                 stats.read(found.len() as u64);
                                 stats.success();

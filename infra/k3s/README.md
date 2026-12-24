@@ -34,3 +34,23 @@ cannot read the `_latest` primary-key tables once Fluss has snapshotted them (#3
 ## Remove the soak
 
 After production is checked: `kubectl delete namespace collectors`. The `soak` database stays.
+
+## Dashboard server and public API
+
+Public address: `https://api.cognitivebridge.ai/dashboard` (routes under `/api`), on the cluster's Traefik, ports
+already open. It is the web Worker's `API_ORIGIN` and the desktop app's `DASHBOARD_URL`.
+
+1. Point `api.cognitivebridge.ai` at the cluster's public addresses in DNS (`kubectl -n kube-system get svc traefik`).
+   The certificate comes from the `letsencrypt-prod` issuer and needs that record.
+2. Publish the images (workflow "Collectors images") and put the `dashboard-server` index digest in `dashboard.yaml`.
+3. `infra/k3s/dashboard.sh plan`, read it, then `infra/k3s/dashboard.sh apply`.
+
+Roll back with `kubectl -n social-media rollout undo deploy/dashboard-server`, then put the previous digest back in
+`dashboard.yaml`. To close public access: `kubectl delete -f infra/k3s/ingress.yaml`.
+
+### Other services on api.cognitivebridge.ai
+
+- Take your own first path segment (`/<service>/...`) and strip it with your own middleware.
+- Leave out `tls` and the cert-manager annotation: the dashboard's Ingress owns the certificate. Removing that Ingress
+  removes the certificate from all of them, so once a second service arrives, move the certificate to the platform
+  repository (`k3-platform-deploy/cluster/base`).

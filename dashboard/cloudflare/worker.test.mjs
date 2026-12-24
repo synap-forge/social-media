@@ -42,3 +42,11 @@ test("refuses writes, reports a missing or unreachable server", async (t) => {
 test("everything else is a static file", async () => {
   assert.equal(await (await ask("/")).text(), "page");
 });
+
+test("keeps the path of the server's address", async (t) => {
+  const seen = upstream(t, () => Response.json([]));
+  for (const origin of ["https://api.example/dashboard", "https://api.example/dashboard/"]) {
+    await ask("/api/world", {}, { ...env, API_ORIGIN: origin });
+  }
+  assert.deepEqual([...new Set(seen.map((s) => s.url))], ["https://api.example/dashboard/api/world"]);
+});

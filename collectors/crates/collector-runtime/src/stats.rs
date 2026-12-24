@@ -15,6 +15,7 @@ pub struct Stats {
     last_success_ms: AtomicU64,
     max_silence: Option<Duration>,
     writer: Mutex<Option<MetricsReader>>,
+    extra: Mutex<Option<Box<dyn Fn() -> String + Send>>>,
 }
 
 /// The answer of the health endpoint.
@@ -41,6 +42,7 @@ impl Stats {
             last_success_ms: AtomicU64::new(0),
             max_silence,
             writer: Mutex::new(None),
+            extra: Mutex::new(None),
         })
     }
 
@@ -63,6 +65,11 @@ impl Stats {
     /// Reports the writer's counters too.
     pub fn attach_writer(&self, reader: MetricsReader) {
         *self.writer.lock().unwrap() = Some(reader);
+    }
+
+    /// Adds a service's own metrics, in Prometheus text format, to `/metrics`.
+    pub fn attach_metrics(&self, render: impl Fn() -> String + Send + 'static) {
+        *self.extra.lock().unwrap() = Some(Box::new(render));
     }
 
     pub fn health(&self) -> HealthStatus {
@@ -161,6 +168,9 @@ impl Stats {
                 "gauge",
                 m.buffer_capacity.to_string(),
             );
+        }
+        if let Some(extra) = self.extra.lock().unwrap().as_ref() {
+            out.push_str(&extra());
         }
         out
     }
