@@ -71,3 +71,21 @@ The resume points are in the Fluss table `cursors` (`CURSOR_STORE=fluss`): the J
 
 The collectors run in namespace `social-media` and write to the database `social`. First deployment and the update
 procedure (release record, `deploy.sh plan`, `deploy.sh apply`, check) are in `infra/k3s/README.md`.
+
+## Flink jobs
+
+`enrich` runs continuously on the session cluster. `baseline-scorer` (minute 10) and `gap-scorer` (minute 25) are
+CronJobs in namespace `flink`. The session has high availability on, so `enrich` comes back after a JobManager
+restart.
+
+To change the session or the job without reading everything again:
+
+```sh
+flink-jobs/enrich/stop.sh social social                       # prints a savepoint path
+# make the change
+flink-jobs/enrich/submit.sh social social <savepoint path>    # resumes where it stopped
+```
+
+A savepoint fits only the same SQL. After changing `enrich.sql`, resuming from it can fail, and submitting without
+it reads the source tables again and repeats rows in `classified_events`.
+
