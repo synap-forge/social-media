@@ -4,6 +4,7 @@ mod app;
 mod charts;
 mod data;
 mod fetch;
+mod map;
 
 use gpui::{App, AppContext, Bounds, TaskExt, WindowBounds, WindowOptions, px, size};
 use std::borrow::Cow;

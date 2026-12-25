@@ -1,12 +1,13 @@
 //! The dashboard window, laid out like an Apache Superset dashboard: a top bar, a filter panel and a grid of cards.
 
-use crate::charts::{self, ACCENT, Dot, MUTED, TEXT};
+use crate::charts::{self, ACCENT, MUTED, TEXT};
 use crate::data::{
     Envelope, Hour, Now, Place, Quake, Spot, Status, hour_label, posts_by_topic, time_label,
 };
 use crate::fetch;
+use crate::map::{City, Picked, WorldMap};
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, IntoElement, Render, SharedString, Window, div,
+    AnyElement, ClickEvent, Context, Div, Entity, IntoElement, Render, SharedString, Window, div,
     prelude::*, px, rgb,
 };
 use std::time::Duration;
@@ -58,11 +59,14 @@ pub struct Dashboard {
     base: String,
     places: Vec<Place>,
     selected: String,
+    /// The window opens on the world map; picking a city opens its dashboard.
+    on_map: bool,
     /// How many of the latest hours the charts show.
     range: usize,
     world: Option<World>,
     detail: Option<Detail>,
     error: Option<SharedString>,
+    map: Entity<WorldMap>,
 }
 
 impl Dashboard {
@@ -76,11 +80,18 @@ impl Dashboard {
             }
         })
         .detach();
+        let map = cx.new(WorldMap::new);
+        cx.subscribe(&map, |this, _, picked: &Picked, cx| {
+            this.pick(picked.0.clone(), cx)
+        })
+        .detach();
         Self {
+            map,
             base: fetch::base(),
             places: Vec::new(),
             // Sydney until the visitor picks a place.
             selected: "2147714".to_string(),
+            on_map: true,
             range: 48,
             world: None,
             detail: None,
@@ -131,6 +142,7 @@ impl Dashboard {
                             });
                         }
                         this.error = None;
+                        this.show_cities(cx);
                     }
                     Err(e) => this.error = Some(format!("Cannot reach the server: {e}").into()),
                 }
@@ -141,12 +153,70 @@ impl Dashboard {
     }
 
     fn pick(&mut self, id: String, cx: &mut Context<Self>) {
+        self.on_map = false;
         if id != self.selected {
             self.selected = id;
             self.detail = None;
             self.refresh(cx);
-            cx.notify();
         }
+        self.show_cities(cx);
+        self.map.update(cx, |map, _| map.wheel_zooms = false);
+        cx.notify();
+    }
+
+    /// Hands the map what it is to draw.
+    fn show_cities(&self, cx: &mut Context<Self>) {
+        let Some(world) = &self.world else { return };
+        let cities = world
+            .spots
+            .iter()
+            .map(|s| {
+                let (label, color) = verdict(s.verdict.as_deref());
+                City {
+                    id: s.id.clone(),
+                    name: self.place_name(&s.id).into(),
+                    latitude: s.latitude,
+                    longitude: s.longitude,
+                    verdict: label,
+                    color,
+                    lively: !matches!(s.verdict.as_deref(), Some("quiet") | None),
+                    selected: !self.on_map && s.id == self.selected,
+                }
+            })
+            .collect();
+        self.map.update(cx, |map, cx| map.set_cities(cities, cx));
+    }
+
+    /// The first page: every city as a dot in the colour of its verdict.
+    fn world_map(&self) -> AnyElement {
+        let Some(world) = &self.world else {
+            return div()
+                .p_4()
+                .text_color(rgb(MUTED))
+                .child("Loading…")
+                .into_any_element();
+        };
+        let key = VERDICTS
+            .iter()
+            .map(|(name, label, color)| {
+                let n = world
+                    .spots
+                    .iter()
+                    .filter(|s| s.verdict.as_deref() == Some(*name))
+                    .count();
+                (format!("{label} {n}"), *color)
+            })
+            .collect();
+        column()
+            .p_3()
+            .child(card(
+                "World · scroll to zoom, drag to move, click a city",
+                column()
+                    .gap_2()
+                    .child(grow(self.map.clone()))
+                    .child(legend(key)),
+            ))
+            .into_any_element()
     }
 
     fn place_name(&self, id: &str) -> String {
@@ -397,31 +467,6 @@ impl Dashboard {
             })
             .filter(|c| c.1 > 0)
             .collect();
-        let entity = cx.entity();
-        let ids: Vec<String> = world.spots.iter().map(|s| s.id.clone()).collect();
-        let dots = world
-            .spots
-            .iter()
-            .map(|s| {
-                let quiet = s.verdict.as_deref() == Some("quiet");
-                Dot {
-                    latitude: s.latitude,
-                    longitude: s.longitude,
-                    radius: if s.id == self.selected {
-                        8.0
-                    } else if quiet {
-                        3.0
-                    } else {
-                        5.0
-                    },
-                    color: if s.id == self.selected {
-                        TEXT
-                    } else {
-                        verdict(s.verdict.as_deref()).1
-                    },
-                }
-            })
-            .collect();
         let places = row()
             .h(px(260.))
             .child(card(
@@ -437,13 +482,7 @@ impl Dashboard {
                             .collect(),
                     )),
             ))
-            .child(card(
-                "World (click a place)",
-                charts::map(dots, move |index, cx| {
-                    let id = ids[index].clone();
-                    entity.update(cx, |this, cx| this.pick(id, cx));
-                }),
-            ));
+            .child(card("World (click a place)", self.map.clone()));
 
         let topics = posts_by_topic(hours);
         let most = topics.first().map_or(1, |t| t.1.max(1));
@@ -465,7 +504,7 @@ impl Dashboard {
                 )
                 .child(div().w(px(36.)).text_color(rgb(MUTED)).child(n.to_string()))
         });
-        let quake_rows = world.quakes.iter().take(8).map(|q| {
+        let quake_rows = world.quakes.iter().take(7).map(|q| {
             table_row([
                 time_label(q.event_time_ms),
                 q.magnitude.map_or("–".into(), |m| format!("{m:.1}")),
@@ -474,7 +513,7 @@ impl Dashboard {
             ])
         });
         let tables = row()
-            .h(px(230.))
+            .h(px(260.))
             .child(card(
                 "Posts by topic",
                 column().gap_1().children(topic_rows),
@@ -489,10 +528,28 @@ impl Dashboard {
                     .children(quake_rows),
             ));
 
-        column()
+        // As tall as its cards, not as tall as the window, so that there is something to scroll.
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
             .gap_3()
             .p_3()
-            .child(div().text_xl().child(self.place_name(&detail.id)))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(button("back", "← World map", false).on_click(cx.listener(
+                        |this, _: &ClickEvent, _, cx| {
+                            this.on_map = true;
+                            this.map.update(cx, |map, _| map.wheel_zooms = true);
+                            this.show_cities(cx);
+                            cx.notify();
+                        },
+                    )))
+                    .child(div().text_xl().child(self.place_name(&detail.id))),
+            )
             .child(tiles)
             .child(gauges)
             .child(series)
@@ -621,7 +678,11 @@ impl Render for Dashboard {
                             .flex_1()
                             .min_w_0()
                             .overflow_y_scroll()
-                            .child(self.cards(cx)),
+                            .child(if self.on_map {
+                                self.world_map()
+                            } else {
+                                self.cards(cx)
+                            }),
                     ),
             )
     }

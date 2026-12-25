@@ -2,8 +2,8 @@
 //! elements around it.
 
 use gpui::{
-    Bounds, Hsla, IntoElement, MouseButton, MouseDownEvent, PathBuilder, Pixels, Point,
-    SharedString, Styled, Window, canvas, div, fill, point, prelude::*, px, rgb, size,
+    Bounds, Hsla, IntoElement, PathBuilder, Pixels, Point, SharedString, Styled, Window, canvas,
+    div, fill, point, prelude::*, px, rgb, size,
 };
 use std::f32::consts::PI;
 
@@ -187,67 +187,6 @@ pub fn paired_bars(values: Vec<(f32, f32)>, top: f32, first: u32, second: u32) -
                     window.paint_quad(fill(bar, colour(color)));
                 }
             }
-        },
-    )
-    .size_full()
-}
-
-pub struct Dot {
-    pub latitude: f64,
-    pub longitude: f64,
-    pub radius: f32,
-    pub color: u32,
-}
-
-/// Dots on a plain latitude and longitude grid. A click reports the index of the nearest dot.
-pub fn map(dots: Vec<Dot>, on_pick: impl Fn(usize, &mut gpui::App) + 'static) -> impl IntoElement {
-    let on_pick = std::rc::Rc::new(on_pick);
-    canvas(
-        |_, _, _| {},
-        move |bounds, (), window, _| {
-            // Latitudes from 75 north to 60 south hold every tracked place.
-            let at = |latitude: f64, longitude: f64| {
-                let x = (longitude + 180.0) / 360.0;
-                let y = ((75.0 - latitude) / 135.0).clamp(0.0, 1.0);
-                point(
-                    bounds.origin.x + bounds.size.width * x as f32,
-                    bounds.origin.y + bounds.size.height * y as f32,
-                )
-            };
-            for i in 0..=6 {
-                let x = bounds.origin.x + bounds.size.width * (i as f32 / 6.0);
-                let meridian =
-                    Bounds::new(point(x, bounds.origin.y), size(px(1.0), bounds.size.height));
-                window.paint_quad(fill(meridian, colour(GRID)));
-            }
-            grid(bounds, window);
-            let centres: Vec<Point<Pixels>> =
-                dots.iter().map(|d| at(d.latitude, d.longitude)).collect();
-            for (dot, centre) in dots.iter().zip(&centres) {
-                let r = px(dot.radius);
-                let square = Bounds::new(point(centre.x - r, centre.y - r), size(r * 2.0, r * 2.0));
-                window.paint_quad(fill(square, colour(dot.color)).corner_radii(r));
-            }
-            let on_pick = on_pick.clone();
-            window.on_mouse_event(move |event: &MouseDownEvent, _, _, cx| {
-                if event.button != MouseButton::Left || !bounds.contains(&event.position) {
-                    return;
-                }
-                let distance = |p: &Point<Pixels>| {
-                    let dx = f32::from(p.x - event.position.x);
-                    let dy = f32::from(p.y - event.position.y);
-                    dx * dx + dy * dy
-                };
-                let nearest = centres
-                    .iter()
-                    .enumerate()
-                    .min_by(|a, b| distance(a.1).total_cmp(&distance(b.1)));
-                if let Some((index, centre)) = nearest
-                    && distance(centre) <= 144.0
-                {
-                    on_pick(index, cx);
-                }
-            });
         },
     )
     .size_full()
