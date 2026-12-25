@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dashboard-server
-          image: ghcr.io/synap-forge/social-media-dashboard-server@sha256:REPLACE_WITH_RELEASE_DIGEST
+          image: ghcr.io/synap-forge/social-media-dashboard-server@sha256:8f632f1d78c97fb7f082d07330ec3b11cd44cdbc60fc2d249a74709758c0c244
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -40,6 +40,10 @@ spec:
               containerPort: 8000
             - name: health
               containerPort: 8080
+          lifecycle:
+            # keep serving while Traefik takes a stopping pod out of its backends
+            preStop:
+              sleep: { seconds: 5 }
           readinessProbe:
             httpGet: { path: /readyz, port: health }
             periodSeconds: 5
@@ -54,6 +58,13 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            # fluss-rs downloads tiered log segments here while it reads a table
+            - { name: scratch, mountPath: /tmp }
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: 512Mi
 ---
 apiVersion: v1
 kind: Service
