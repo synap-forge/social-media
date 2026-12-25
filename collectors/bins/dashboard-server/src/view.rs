@@ -42,7 +42,7 @@ pub struct GapRow {
     pub lead_hours: Option<i32>,
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
 pub struct Observation {
     #[serde(skip)]
     pub place_id: String,
@@ -55,7 +55,7 @@ pub struct Observation {
     pub wind_gust_kmh: Option<f64>,
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
 pub struct Alert {
     #[serde(skip)]
     pub alert_id: String,
@@ -76,7 +76,7 @@ impl Alert {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
 pub struct Quake {
     pub quake_id: String,
     pub event_time_ms: i64,

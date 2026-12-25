@@ -415,3 +415,22 @@ async fn a_feed_that_stops_answering_is_reported_as_stale() {
     tokio::time::sleep(Duration::from_secs(600)).await;
     assert!(*feed.opened.lock().unwrap() > 8);
 }
+
+#[tokio::test]
+async fn the_openapi_file_describes_every_route_and_each_one_answers() {
+    let (router, place) = app(loaded(Vec::new()));
+    let (status, _, spec) = get(&router, "/api/openapi.json").await;
+    assert_eq!(status, 200);
+    let paths = spec["paths"].as_object().unwrap();
+    assert_eq!(paths.len(), 7, "{:?}", paths.keys());
+    for path in paths.keys() {
+        let (status, ..) = get(&router, &path.replace("{id}", &place)).await;
+        assert_eq!(status, 200, "{path}");
+    }
+    // Every schema that is referred to is in the file.
+    let text = spec.to_string();
+    for part in text.split("#/components/schemas/").skip(1) {
+        let name = part.split('"').next().unwrap();
+        assert!(spec["components"]["schemas"][name].is_object(), "{name}");
+    }
+}

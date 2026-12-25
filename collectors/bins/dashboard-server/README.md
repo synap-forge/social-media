@@ -63,3 +63,9 @@ docker build -f collectors/Dockerfile --build-arg BIN=dashboard-server -t dashbo
 
 Tried on the cluster (2026-12-24): with Fluss unreachable at start it stays up and not ready, then loads once it can.
 An outage while connected was tested with a scripted feed only.
+
+## API description
+
+`GET /api/openapi.json` is the OpenAPI file, generated from the handlers (public:
+`https://api.cognitivebridge.ai/dashboard/api/openapi.json`). Import it into Postman or any OpenAPI viewer. A new route
+needs its `utoipa::path` attribute and an entry in `ApiDoc`.

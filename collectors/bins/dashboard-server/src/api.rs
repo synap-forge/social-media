@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::hash::{DefaultHasher, Hasher};
 use std::sync::Arc;
 use tower_http::services::ServeDir;
+use utoipa::{OpenApi, ToSchema};
 use watchlist::{Place, Places};
 
 const CACHE: &str = "public, max-age=5";
@@ -34,10 +35,29 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         .route("/api/places/{id}/dashboard", get(dashboard))
         .route("/api/world", get(world))
         .route("/api/quakes", get(quakes))
+        .route("/api/openapi.json", get(openapi))
         .route("/api/{*rest}", get(|| async { Refusal::NoSuchRoute }))
         .fallback_service(ServeDir::new(static_dir))
         .layer(from_fn_with_state(limits, guard))
         .with_state(app)
+}
+
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "Chatter vs. Reality dashboard API",
+        description = "Read only and public: no token. Every answer also may be `429` (rate limit) or `504` (too slow)."
+    ),
+    servers(
+        (url = "https://api.cognitivebridge.ai/dashboard", description = "Public"),
+        (url = "http://127.0.0.1:8000", description = "Local")
+    ),
+    paths(places, status, now, lanes, dashboard, world, quakes)
+)]
+pub(crate) struct ApiDoc;
+
+async fn openapi() -> Response {
+    ([(header::CACHE_CONTROL, CACHE)], Json(ApiDoc::openapi())).into_response()
 }
 
 pub enum Refusal {
@@ -62,8 +82,8 @@ impl IntoResponse for Refusal {
     }
 }
 
-#[derive(Serialize)]
-struct Body<T> {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Body<T> {
     /// True while Fluss cannot be followed: the data is the last that was read.
     stale: bool,
     /// The newest scored hour, `null` before anything was scored.
@@ -92,8 +112,8 @@ fn known<'a>(app: &'a App, id: &str) -> Result<&'a Place, Refusal> {
         .ok_or(Refusal::UnknownPlace)
 }
 
-#[derive(Serialize)]
-struct PlaceOut<'a> {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct PlaceOut<'a> {
     id: &'a str,
     name: &'a str,
     country: &'a str,
@@ -104,6 +124,15 @@ struct PlaceOut<'a> {
 }
 
 /// From `data/watchlist`, so it needs no table and no loading.
+#[utoipa::path(
+    get,
+    path = "/api/places",
+    summary = "The places on the watchlist",
+    responses(
+        (status = 200, description = "OK", body = Vec<PlaceOut>),
+        (status = 503, description = "Too many requests at once"),
+    )
+)]
 async fn places(State(app): State<App>) -> Response {
     let list: Vec<PlaceOut> = app
         .places
@@ -133,8 +162,8 @@ fn rank(row: &GapRow) -> (u8, i32) {
     (order, row.gap.map_or(0, i32::abs))
 }
 
-#[derive(Serialize)]
-struct Status {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Status {
     /// `null` when nothing was scored yet.
     verdict: Option<String>,
     topic: Option<String>,
@@ -171,13 +200,24 @@ fn status_of(view: &View, place: &str) -> Status {
     )
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/places/{id}/status",
+    summary = "The verdict banner of one place",
+    params(("id" = String, Path, description = "A place id from `/api/places`")),
+    responses(
+        (status = 200, description = "OK", body = Body<Status>),
+        (status = 404, description = "Unknown place"),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn status(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
     answer(&app, |view| status_of(view, &place))
 }
 
-#[derive(Serialize)]
-struct Now {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Now {
     weather: Option<crate::view::Observation>,
     alerts: Vec<crate::view::Alert>,
 }
@@ -189,13 +229,24 @@ fn now_of(view: &View, place: &str) -> Now {
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/places/{id}/now",
+    summary = "Current weather and active alerts of one place",
+    params(("id" = String, Path, description = "A place id from `/api/places`")),
+    responses(
+        (status = 200, description = "OK", body = Body<Now>),
+        (status = 404, description = "Unknown place"),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn now(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
     answer(&app, |view| now_of(view, &place))
 }
 
-#[derive(Serialize)]
-struct Topic {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Topic {
     topic: String,
     posts: i64,
     chatter_level: Option<i32>,
@@ -204,8 +255,8 @@ struct Topic {
     measured: i32,
 }
 
-#[derive(Serialize)]
-struct Hour {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Hour {
     hour_ms: i64,
     alert: i32,
     measured: i32,
@@ -258,13 +309,24 @@ fn lanes_of(view: &View, place: &str) -> Vec<Hour> {
         .collect()
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/places/{id}/lanes",
+    summary = "The last 48 scored hours of one place, oldest first",
+    params(("id" = String, Path, description = "A place id from `/api/places`")),
+    responses(
+        (status = 200, description = "OK", body = Body<Vec<Hour>>),
+        (status = 404, description = "Unknown place"),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn lanes(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
     answer(&app, |view| lanes_of(view, &place))
 }
 
-#[derive(Serialize)]
-struct Spot<'a> {
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Spot<'a> {
     id: &'a str,
     latitude: f64,
     longitude: f64,
@@ -293,6 +355,15 @@ fn world_of<'a>(app: &'a App, view: &View) -> Vec<Spot<'a>> {
         .collect()
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/world",
+    summary = "The verdict of every place",
+    responses(
+        (status = 200, description = "OK", body = Body<Vec<Spot>>),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn world(State(app): State<App>) -> Result<Response, Refusal> {
     answer(&app, |view| world_of(&app, view))
 }
@@ -301,25 +372,47 @@ fn quakes_of(view: &View) -> Vec<crate::view::Quake> {
     view.quakes(now_ms()).into_iter().cloned().collect()
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/quakes",
+    summary = "Recent earthquakes",
+    responses(
+        (status = 200, description = "OK", body = Body<Vec<crate::view::Quake>>),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn quakes(State(app): State<App>) -> Result<Response, Refusal> {
     answer(&app, quakes_of)
 }
 
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Everything<'a> {
+    status: Status,
+    now: Now,
+    lanes: Vec<Hour>,
+    world: Vec<Spot<'a>>,
+    quakes: Vec<crate::view::Quake>,
+}
+
 /// Everything one place view shows, in one request. The `ETag` is of the content, so a client that sends it back gets
 /// `304` and no body while nothing has changed.
+#[utoipa::path(
+    get,
+    path = "/api/places/{id}/dashboard",
+    summary = "Everything one place view shows, in one request",
+    params(("id" = String, Path, description = "A place id from `/api/places`")),
+    responses(
+        (status = 200, description = "OK", body = Body<Everything>),
+        (status = 304, description = "Unchanged since the `ETag` sent in `If-None-Match`"),
+        (status = 404, description = "Unknown place"),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
 async fn dashboard(
     State(app): State<App>,
     Path(id): Path<String>,
     request: HeaderMap,
 ) -> Result<Response, Refusal> {
-    #[derive(Serialize)]
-    struct Everything<'a> {
-        status: Status,
-        now: Now,
-        lanes: Vec<Hour>,
-        world: Vec<Spot<'a>>,
-        quakes: Vec<crate::view::Quake>,
-    }
     let place = known(&app, &id)?.id.as_str().to_string();
     let response = {
         let view = app.view.read().unwrap();
