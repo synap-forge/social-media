@@ -7,7 +7,7 @@
 //! - A background task writes batches (by size, or after one flush interval at the latest) through a [`Sink`]. A failed
 //!   batch is retried with a growing delay and the sink reconnects, so a tablet-server restart is a pause, not a loss.
 //! - Delivery is at least once: a retried batch can write some rows twice, which window counts tolerate.
-//! - [`Record`] only holds the types of `event-model`, so this crate cannot even name a raw post.
+//! - [`Record`] only holds the types of `event-model`. Post text comes through the City voices events alone.
 
 mod record;
 mod sink;

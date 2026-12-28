@@ -35,8 +35,8 @@ enum TableWriter {
 }
 
 struct Connected {
-    // Keeps the connection alive for the writers.
-    _connection: FlussConnection,
+    // Also keeps the connection alive for the writers.
+    connection: FlussConnection,
     writers: HashMap<Table, TableWriter>,
 }
 
@@ -70,37 +70,48 @@ impl FlussSink {
             .await
             .map_err(|_| SinkError("connecting to Fluss timed out".into()))?
             .map_err(|e| err("connecting to Fluss", &e))?;
-        let mut writers = HashMap::new();
-        for table in Table::ALL {
-            let path = TablePath::new(self.database.as_str(), table.name());
-            let handle = connection
-                .get_table(&path)
-                .await
-                .map_err(|e| err(table.name(), &e))?;
-            let writer = if table.is_upsert() {
-                TableWriter::Upsert(
-                    handle
-                        .new_upsert()
-                        .and_then(|u| u.create_writer())
-                        .map_err(|e| err(table.name(), &e))?,
-                )
-            } else {
-                TableWriter::Append(
-                    handle
-                        .new_append()
-                        .and_then(|a| a.create_writer())
-                        .map_err(|e| err(table.name(), &e))?,
-                )
-            };
-            writers.insert(table, writer);
-        }
         Ok(Connected {
-            _connection: connection,
-            writers,
+            connection,
+            writers: HashMap::new(),
         })
     }
 
-    async fn write_connected(&self, state: &Connected, batch: &[Record]) -> Result<(), SinkError> {
+    /// Opens the writer of a table on its first use, so a database without a table only matters to those who write it.
+    async fn open(&self, state: &mut Connected, table: Table) -> Result<(), SinkError> {
+        if state.writers.contains_key(&table) {
+            return Ok(());
+        }
+        let err = |e: &dyn fmt::Display| SinkError(format!("{}: {e}", table.name()));
+        let path = TablePath::new(self.database.as_str(), table.name());
+        let handle = state
+            .connection
+            .get_table(&path)
+            .await
+            .map_err(|e| err(&e))?;
+        let writer = if table.is_upsert() {
+            TableWriter::Upsert(
+                handle
+                    .new_upsert()
+                    .and_then(|u| u.create_writer())
+                    .map_err(|e| err(&e))?,
+            )
+        } else {
+            TableWriter::Append(
+                handle
+                    .new_append()
+                    .and_then(|a| a.create_writer())
+                    .map_err(|e| err(&e))?,
+            )
+        };
+        state.writers.insert(table, writer);
+        Ok(())
+    }
+
+    async fn write_connected(
+        &self,
+        state: &mut Connected,
+        batch: &[Record],
+    ) -> Result<(), SinkError> {
         let now = Timestamp::now();
         // A flush costs about half a second however few rows it carries, so only the tables this batch wrote to are flushed.
         let mut touched = std::collections::BTreeSet::new();
@@ -111,22 +122,18 @@ impl FlussSink {
                     row.set_field(pos, value);
                 }
                 touched.insert(table);
-                let writer = state
-                    .writers
-                    .get(&table)
-                    .expect("a writer exists for every table");
+                self.open(state, table).await?;
+                let writer = &state.writers[&table];
                 let queued = match writer {
                     TableWriter::Append(w) => w.append(&row).map(|_| ()),
+                    TableWriter::Upsert(w) if record.is_delete() => w.delete(&row).map(|_| ()),
                     TableWriter::Upsert(w) => w.upsert(&row).map(|_| ()),
                 };
                 queued.map_err(|e| SinkError(format!("{}: {e}", table.name())))?;
             }
         }
         for table in touched {
-            let writer = state
-                .writers
-                .get(&table)
-                .expect("a writer exists for every table");
+            let writer = &state.writers[&table];
             let flush = async {
                 match writer {
                     TableWriter::Append(w) => w.flush().await,
@@ -144,16 +151,14 @@ impl FlussSink {
 
 impl Sink for FlussSink {
     async fn write(&mut self, batch: &[Record]) -> Result<(), SinkError> {
-        if self.state.is_none() {
-            self.state = Some(self.connect().await?);
-        }
-        let result = match self.state.as_ref() {
-            Some(state) => self.write_connected(state, batch).await,
-            None => return Err(SinkError("not connected".into())),
+        // Taken out while writing: after an error it is not put back, so the next try connects afresh.
+        let mut state = match self.state.take() {
+            Some(state) => state,
+            None => self.connect().await?,
         };
-        if result.is_err() {
-            // Fresh connection and writers on the next try.
-            self.state = None;
+        let result = self.write_connected(&mut state, batch).await;
+        if result.is_ok() {
+            self.state = Some(state);
         }
         result
     }

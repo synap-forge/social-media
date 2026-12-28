@@ -1,5 +1,6 @@
 //! No field of any event may look like it holds text, a handle, a DID, a link, an IP address or a post id.
-//! The same word list as `schemas/check-privacy.sh`, applied to the Rust side.
+//! The same word list as `schemas/check-privacy.sh`, applied to the Rust side. City voices events are the exception:
+//! they carry post text and an author fingerprint, and nothing else of that kind.
 
 mod schema_samples {
     // The samples are built in tests/schema.rs; repeat the few lines needed here instead of sharing a module,
@@ -24,14 +25,6 @@ mod schema_samples {
             expires: Some(t),
         };
         vec![
-            serde_json::to_value(PostEvent {
-                event_time: t,
-                ingest_time: t,
-                place_id: place.clone(),
-                topic: TopicCode::new("wind").unwrap(),
-                lang: LanguageCode::new("en").unwrap(),
-            })
-            .unwrap(),
             serde_json::to_value(alert.clone()).unwrap(),
             serde_json::to_value(alert.into_latest(t)).unwrap(),
             serde_json::to_value(ObservationEvent {
@@ -87,7 +80,7 @@ fn no_field_name_looks_like_text_a_handle_a_did_an_ip_or_a_post_id() {
         }
     }
     assert!(
-        checked > 30,
+        checked > 25,
         "the test looked at too few fields ({checked})"
     );
 }
@@ -112,4 +105,27 @@ fn the_forbidden_word_check_would_catch_a_bad_field() {
             "{good} should pass"
         );
     }
+}
+
+#[test]
+fn city_voices_events_carry_only_text_and_fingerprints() {
+    use event_model::{BskyPost, Timestamp};
+    let t = Timestamp::from_millis(1);
+    let post = serde_json::to_value(BskyPost {
+        author_key: "a".into(),
+        post_key: "p".into(),
+        event_time: t,
+        ingest_time: t,
+        text: "snow".into(),
+        langs: Vec::new(),
+        hashtags: Vec::new(),
+    })
+    .unwrap();
+    let sensitive: Vec<&String> = post
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|name| name.split('_').any(|w| FORBIDDEN.contains(&w)))
+        .collect();
+    assert_eq!(sensitive, ["author_key", "text"]);
 }

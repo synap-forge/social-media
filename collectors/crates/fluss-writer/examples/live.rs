@@ -3,22 +3,17 @@
 //! `FLUSS_BOOTSTRAP` is the bootstrap address (default `127.0.0.1:9123`), `FLUSS_DB` the database (default `wtest`).
 //! Never point it at the real `social` database: it writes test rows that cannot be told apart from real ones.
 
-use event_model::codes::{
-    AlertId, EventName, LanguageCode, MagnitudeType, PlaceId, QuakeId, TopicCode,
-};
+use event_model::codes::{AlertId, EventName, MagnitudeType, PlaceId, QuakeId};
 use event_model::{
-    AlertEvent, MsgType, ObservationEvent, PostEvent, QuakeEvent, Severity, Timestamp,
+    AlertEvent, BskyAccountDelete, MsgType, ObservationEvent, QuakeEvent, Severity, Timestamp,
 };
 use fluss_writer::{Config, FlussSink, Record, Writer};
 use std::time::{Duration, Instant};
 
-fn post(n: i64, topic: &str) -> Record {
-    Record::Post(PostEvent {
+fn post(n: i64) -> Record {
+    Record::BskyAccountDelete(BskyAccountDelete {
         event_time: Timestamp::from_millis(n),
-        ingest_time: Timestamp::now(),
-        place_id: PlaceId::new("6173331").unwrap(),
-        topic: TopicCode::new(topic).unwrap(),
-        lang: LanguageCode::new("en").unwrap(),
+        author_key: "live-example".into(),
     })
 }
 
@@ -89,7 +84,7 @@ async fn main() {
         "smoke" => {
             // Each of the three latest-state tables gets the same key twice; the second version must win.
             let records = [
-                post(1, "smoke"),
+                post(1),
                 alert(1, MsgType::Alert),
                 alert(2, MsgType::Cancel),
                 observation(10.0),
@@ -106,7 +101,7 @@ async fn main() {
             let n: i64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(100_000);
             for i in 0..n {
                 sent += 1;
-                accepted += u64::from(writer.try_send(post(10_000_000 + i, "burst")));
+                accepted += u64::from(writer.try_send(post(10_000_000 + i)));
                 max_buffered = max_buffered.max(reader.snapshot().buffered);
             }
         }
@@ -118,7 +113,7 @@ async fn main() {
             while Instant::now() < end {
                 for _ in 0..20 {
                     sent += 1;
-                    accepted += u64::from(writer.try_send(post(20_000_000 + i, "soak")));
+                    accepted += u64::from(writer.try_send(post(20_000_000 + i)));
                     i += 1;
                 }
                 max_buffered = max_buffered.max(reader.snapshot().buffered);

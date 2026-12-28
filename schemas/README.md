@@ -11,13 +11,18 @@ All tables live in the Fluss database `social`. `classified_events` is written b
 
 | Table | Kind | Key | Written by | Retention | Holds |
 |---|---|---|---|---|---|
-| `posts` | log | none | jetstream-reader | 3 days | One row per weather post that matched a watchlist place: `event_time`, `ingest_time`, `place_id`, `topic`, `lang` |
+| `posts` | log | none | nothing since #401 | 3 days | One row per weather post that matched a watchlist place: `event_time`, `ingest_time`, `place_id`, `topic`, `lang` |
 | `alerts` | log | none | alerts-reader | 30 days | Every CAP message (issue, update, cancel), one row per alert and place |
 | `observations` | log | none | weather-poller | 14 days | Measured weather per place and poll |
 | `quakes` | log | none | quake-poller | 30 days | Every version of an earthquake seen in the USGS feed |
 | `classified_events` | log | none | Flink enrich job | 30 days | One row per source event and topic, with severity; see `docs/classification.md` |
 | `chatter_scores` | primary key | `place_id, topic, hour_start` | Flink baseline job | none | Posts per place, topic and hour with a z-score; see `docs/baseline.md` |
 | `gap_scores` | primary key | `place_id, topic, hour_start` | Flink gap job | none | Posts against alerts and measurements, with a verdict and lead or lag; see `docs/gap.md` |
+| `bsky_posts` | primary key | `author_key, post_key` | jetstream-reader | 7 days | Every new post, with its text; one copy |
+| `bsky_post_deletes` | log | none | jetstream-reader | 7 days | Post deletions |
+| `bsky_account_deletes` | log | none | jetstream-reader | 7 days | Account deletions |
+| `city_posts` | primary key | `author_key, post_key, place_id` | Flink city filter (planned) | 7 days | Posts about a tracked city |
+| `city_activity` | primary key | `place_id, window_start, window_minutes` | Flink city summary (planned) | 7 days | Counts per city and window, with weather |
 | `alerts_latest` | primary key | `alert_id, place_id` | alerts-reader | none | Current state per alert and place; `is_active` is false after a cancel or expiry |
 | `observations_latest` | primary key | `place_id` | weather-poller | none | Latest measurement per place |
 | `quakes_latest` | primary key | `quake_id` | quake-poller | none | Current version of each earthquake |
@@ -30,7 +35,7 @@ Retention is `table.log.ttl`. The chatter table is the busiest and is only neede
 
 ## Privacy
 
-There is no column for post text, handle, DID, link, IP address or post id. A post id is left out on purpose: together with a public post feed it would trace a row back to its author. The cost is that restarting a reader can write a few rows twice, which the Flink window counts tolerate. `check-privacy.sh` fails if a column name contains one of those words, and `apply.sh` runs it first.
+There is no column for handle, DID, link, IP address or post id. Post text and the author fingerprint are allowed only in the City voices tables (`bsky_*`, `city_posts`), as listed in `check-privacy.sh`. A post id is left out on purpose: together with a public post feed it would trace a row back to its author. The cost is that restarting a reader can write a few rows twice, which the Flink window counts tolerate. `check-privacy.sh` fails if a column name contains one of those words, and `apply.sh` runs it first.
 
 ## Conventions
 

@@ -1,6 +1,6 @@
 [package]
 name = "extractor"
-description = "Detects topic, city and language and keeps derived fields only."
+description = "Places an earthquake near a tracked city."
 edition.workspace = true
 rust-version.workspace = true
 version.workspace = true
@@ -10,8 +10,3 @@ publish.workspace = true
 [dependencies]
 event-model.workspace = true
 watchlist.workspace = true
-whatlang.workspace = true
-
-[dev-dependencies]
-serde.workspace = true
-serde_json.workspace = true

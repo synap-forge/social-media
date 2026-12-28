@@ -1,9 +1,8 @@
-//! Turns one Jetstream message into events for the writer, and counts what happened (never what was said).
+//! Turns one Jetstream message into a record for the writer, and counts what happened (never what was said).
 
-use crate::message::{self, Message};
+use crate::message::{Message, Parser};
 use cursor_store::CursorNotes;
 use event_model::Timestamp;
-use extractor::{Dropped, Extractor};
 use fluss_writer::{Record, Writer};
 
 /// What the reader did since it started. Counts only.
@@ -11,64 +10,53 @@ use fluss_writer::{Record, Writer};
 pub struct Counters {
     pub messages: u64,
     pub posts: u64,
-    /// Posts that gave at least one event.
-    pub matched: u64,
-    pub events: u64,
-    /// Events the writer refused because its buffer was full.
+    pub post_deletes: u64,
+    pub account_deletes: u64,
+    /// Records lost because the writer had stopped.
     pub refused: u64,
     pub malformed: u64,
-    pub empty: u64,
-    pub other_language: u64,
-    pub not_weather: u64,
-    pub no_place: u64,
     /// `time_us` of the newest message, for the lag.
     pub newest_time_us: i64,
 }
 
-pub struct Handler<'a> {
-    extractor: Extractor<'a>,
+pub struct Handler {
+    parser: Parser,
     pub counters: Counters,
 }
 
-impl<'a> Handler<'a> {
-    pub fn new(extractor: Extractor<'a>) -> Self {
+impl Handler {
+    pub fn new(parser: Parser) -> Self {
         Self {
-            extractor,
+            parser,
             counters: Counters::default(),
         }
     }
 
-    /// Handles one raw message. The text and the language tags live only inside this call.
-    pub fn handle(&mut self, raw: &str, now: Timestamp, writer: &Writer, notes: &CursorNotes) {
+    /// Handles one raw message.
+    ///
+    /// Waits for room in the writer and only then moves the cursor, so a post or a deletion is not lost when Fluss is
+    /// slow: the reader stops reading instead.
+    pub async fn handle(
+        &mut self,
+        raw: &str,
+        now: Timestamp,
+        writer: &Writer,
+        notes: &CursorNotes,
+    ) {
         self.counters.messages += 1;
-        match message::parse(raw) {
+        match self.parser.parse(raw, now) {
             Message::Malformed => self.counters.malformed += 1,
             Message::Other { time_us } => self.advance(time_us, notes),
-            Message::Post {
-                time_us,
-                post_text,
-                langs,
-            } => {
-                self.advance(time_us, notes);
-                self.counters.posts += 1;
-                let tags: Vec<&str> = langs.iter().map(String::as_str).collect();
-                let seen = Timestamp::from_millis(time_us / 1_000);
-                let outcome = self.extractor.post(&post_text, &tags, seen, now);
-                match outcome.dropped {
-                    Some(Dropped::Empty) => self.counters.empty += 1,
-                    Some(Dropped::UnknownLanguage) => self.counters.other_language += 1,
-                    Some(Dropped::NotWeather) => self.counters.not_weather += 1,
-                    Some(Dropped::NoPlace) => self.counters.no_place += 1,
-                    None => {
-                        self.counters.matched += 1;
-                        for event in outcome.events {
-                            self.counters.events += 1;
-                            if !writer.try_send(Record::Post(event)) {
-                                self.counters.refused += 1;
-                            }
-                        }
-                    }
+            Message::Record { time_us, record } => {
+                match record {
+                    Record::BskyPost(_) => self.counters.posts += 1,
+                    Record::BskyPostDelete(_) => self.counters.post_deletes += 1,
+                    _ => self.counters.account_deletes += 1,
                 }
+                if !writer.send(record).await {
+                    self.counters.refused += 1;
+                }
+                self.advance(time_us, notes);
             }
         }
     }
@@ -76,5 +64,47 @@ impl<'a> Handler<'a> {
     fn advance(&mut self, time_us: i64, notes: &CursorNotes) {
         self.counters.newest_time_us = self.counters.newest_time_us.max(time_us);
         notes.note(time_us);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cursor_store::{CursorKeeper, MemoryStore};
+    use fluss_writer::{Config, FakeSink};
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn the_cursor_does_not_pass_a_post_the_writer_cannot_take() {
+        let mut handler = Handler::new(Parser::new("test-secret-that-is-long-enough-000").unwrap());
+        let sink = FakeSink::new();
+        sink.set_failing(true);
+        let (writer, _task) = Writer::spawn(
+            sink,
+            Config {
+                buffer_capacity: 1,
+                batch_size: 1,
+                ..Config::default()
+            },
+        );
+        let (_keeper, notes) = CursorKeeper::new(MemoryStore::new(), "jetstream").unwrap();
+        let mut taken = 0;
+        for n in 1..=5i64 {
+            let raw = serde_json::json!({"did": "d", "time_us": n, "kind": "commit", "commit": {
+                "operation": "create", "collection": "app.bsky.feed.post", "rkey": n.to_string(),
+                "record": {"text": "a quiet day"}}})
+            .to_string();
+            let handled = handler.handle(&raw, Timestamp::from_millis(1), &writer, &notes);
+            if tokio::time::timeout(Duration::from_millis(200), handled)
+                .await
+                .is_err()
+            {
+                break;
+            }
+            taken = n;
+        }
+        assert!(taken < 5, "the handler never waited");
+        assert_eq!(notes.newest().unwrap_or(0), taken);
+        assert_eq!(writer.metrics().dropped, 0);
     }
 }

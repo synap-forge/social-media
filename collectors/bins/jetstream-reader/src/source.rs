@@ -1,8 +1,7 @@
 //! The Jetstream WebSocket: connects, reads until it breaks, and reconnects with backoff.
 //!
 //! Every reconnect resumes `overlap` before the newest message seen, so a break loses nothing; the messages inside the
-//! overlap arrive twice and give the same events twice (the `posts` log table has no key, so Flink counts distinct
-//! events per window; see the runbook). When one instance fails, the next one in the list is tried.
+//! overlap arrive twice: a post replaces its own row, and the deletion logs may hold a line twice. When one instance fails, the next one in the list is tried.
 
 use crate::handler::Handler;
 use crate::message::POST_COLLECTION;
@@ -77,7 +76,7 @@ enum End {
 pub async fn run(
     settings: &Settings,
     start_cursor: Option<i64>,
-    handler: &mut Handler<'_>,
+    handler: &mut Handler,
     writer: &Writer,
     stats: &Stats,
     notes: &CursorNotes,
@@ -145,7 +144,7 @@ fn host_of(url: &str) -> String {
 async fn session(
     settings: &Settings,
     url: &str,
-    handler: &mut Handler<'_>,
+    handler: &mut Handler,
     writer: &Writer,
     stats: &Stats,
     notes: &CursorNotes,
@@ -192,7 +191,11 @@ async fn session(
                 frames += 1;
                 stats.read(1);
                 stats.success();
-                handler.handle(raw.as_str(), Timestamp::now(), writer, notes);
+                tokio::select! {
+                    _ = handler.handle(raw.as_str(), Timestamp::now(), writer, notes) => {}
+                    // Still waiting for the writer: the cursor has not moved, so the message is read again.
+                    _ = shutdown.cancelled() => return End::Shutdown,
+                }
             }
             Ok(Some(Ok(Frame::Close(_)))) => return End::Broken { frames },
             // Pings are answered by the library; binary frames only appear with compression, which is off.
@@ -206,21 +209,17 @@ async fn session(
     }
 }
 
-fn summary(handler: &Handler<'_>, before: &crate::handler::Counters, over: Duration) {
+fn summary(handler: &Handler, before: &crate::handler::Counters, over: Duration) {
     let c = &handler.counters;
     let lag_ms = Timestamp::now().as_millis() - c.newest_time_us / 1_000;
     tracing::info!(
         seconds = over.as_secs(),
         messages = c.messages - before.messages,
         posts = c.posts - before.posts,
-        matched = c.matched - before.matched,
-        events = c.events - before.events,
+        post_deletes = c.post_deletes - before.post_deletes,
+        account_deletes = c.account_deletes - before.account_deletes,
         refused = c.refused - before.refused,
         malformed = c.malformed - before.malformed,
-        empty = c.empty - before.empty,
-        other_language = c.other_language - before.other_language,
-        not_weather = c.not_weather - before.not_weather,
-        no_place = c.no_place - before.no_place,
         lag_ms,
         "Jetstream summary"
     );
@@ -248,18 +247,16 @@ mod tests {
     }
 
     use crate::handler::Counters;
+    use crate::message::Parser;
     use collector_runtime::Shutdown;
     use cursor_store::{CursorKeeper, MemoryStore};
-    use event_model::PostEvent;
-    use extractor::Extractor;
+    use event_model::BskyPost;
     use fluss_writer::{Config as WriterConfig, FakeSink, Record};
     use futures_util::SinkExt;
-    use std::path::PathBuf;
     use std::sync::{Arc, Mutex};
     use tokio::net::TcpListener;
     use tokio_tungstenite::accept_hdr_async;
     use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
-    use watchlist::Data;
 
     #[derive(Clone, Copy)]
     enum Ending {
@@ -336,11 +333,8 @@ mod tests {
         .to_string()
     }
 
-    fn data() -> Data {
-        let dir: PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "..", "fixtures", "data"]
-            .iter()
-            .collect();
-        Data::load(&dir).unwrap()
+    fn handler() -> Handler {
+        Handler::new(Parser::new("test-secret-that-is-long-enough-000").unwrap())
     }
 
     fn fast(instances: Vec<String>, idle: Duration) -> Settings {
@@ -357,15 +351,14 @@ mod tests {
     }
 
     struct Outcome {
-        events: Vec<PostEvent>,
+        events: Vec<BskyPost>,
         counters: Counters,
         newest: Option<i64>,
     }
 
     /// Runs the reader against the given settings until the writer holds `want` events, then shuts it down.
     async fn drive(settings: Settings, start: Option<i64>, want: usize) -> Outcome {
-        let data = data();
-        let mut handler = Handler::new(Extractor::new(&data));
+        let mut handler = handler();
         let sink = FakeSink::new();
         let (writer, writer_task) = Writer::spawn(
             sink.clone(),
@@ -401,7 +394,7 @@ mod tests {
             .written()
             .into_iter()
             .map(|r| match r {
-                Record::Post(p) => p,
+                Record::BskyPost(p) => p,
                 other => panic!("{other:?}"),
             })
             .collect();
@@ -412,11 +405,11 @@ mod tests {
         }
     }
 
-    const SNOW: &str = "Heavy snowfall in Halifax tonight, stay safe everyone";
+    const SNOW: &str = "Heavy snowfall tonight, stay safe everyone";
     const T0: i64 = 1_700_000_100_000_000;
 
     #[tokio::test]
-    async fn posts_about_a_tracked_place_become_events_and_the_rest_is_counted() {
+    async fn every_post_is_written_and_the_rest_is_counted() {
         let (url, requests) = mock(vec![script(
             vec![
                 like(T0 - 1),
@@ -427,14 +420,12 @@ mod tests {
             Ending::Hold,
         )])
         .await;
-        let out = drive(fast(vec![url], Duration::from_secs(5)), None, 1).await;
-        assert_eq!(out.events.len(), 1);
-        assert_eq!(out.events[0].place_id.to_string(), "6324729");
-        assert_eq!(out.events[0].lang.as_str(), "en");
+        let out = drive(fast(vec![url], Duration::from_secs(5)), None, 2).await;
+        assert_eq!(out.events.len(), 2);
+        assert_eq!(out.events[0].text, SNOW);
         assert_eq!(out.events[0].event_time.as_millis(), T0 / 1_000);
         let c = out.counters;
-        assert_eq!((c.messages, c.posts, c.matched, c.malformed), (4, 2, 1, 1));
-        assert_eq!(c.not_weather + c.other_language, 1, "{c:?}");
+        assert_eq!((c.messages, c.posts, c.malformed), (4, 2, 1));
         assert_eq!(
             out.newest,
             Some(T0 + 1),
@@ -501,8 +492,7 @@ mod tests {
     #[tokio::test]
     async fn shutdown_stops_a_reader_that_is_waiting_for_data() {
         let (url, _) = mock(vec![script(vec![], Ending::Hold)]).await;
-        let data = data();
-        let mut handler = Handler::new(Extractor::new(&data));
+        let mut handler = handler();
         let (writer, writer_task) = Writer::spawn(FakeSink::new(), WriterConfig::default());
         let (_keeper, notes) = CursorKeeper::new(MemoryStore::new(), "jetstream").unwrap();
         let stats = Stats::new("test", None);

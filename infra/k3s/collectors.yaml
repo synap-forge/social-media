@@ -58,6 +58,12 @@ spec:
           env:
             - name: CURSOR_STORE
               value: fluss
+            # Needs an image built after task #401. The secret is created by hand, never committed (see README.md).
+            - name: FINGERPRINT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jetstream-fingerprint
+                  key: key
           ports:
             - name: health
               containerPort: 8080

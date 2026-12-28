@@ -1,12 +1,10 @@
 //! The event types must match the Fluss tables in `schemas/fluss/` column for column: same names, same nullability,
 //! compatible types. The DDL files are read from the repository, so a change on either side fails this test.
 
-use event_model::codes::{
-    AlertId, EventName, LanguageCode, MagnitudeType, PlaceId, QuakeId, TopicCode,
-};
+use event_model::codes::{AlertId, EventName, MagnitudeType, PlaceId, QuakeId};
 use event_model::{
-    AlertEvent, AlertLatest, Certainty, MsgType, ObservationEvent, PostEvent, QuakeEvent, Severity,
-    Timestamp, Urgency,
+    AlertEvent, AlertLatest, BskyAccountDelete, BskyPost, BskyPostDelete, Certainty, MsgType,
+    ObservationEvent, QuakeEvent, Severity, Timestamp, Urgency,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -108,6 +106,7 @@ fn assert_matches(table: &str, subdir: &str, full: &impl Serialize, minimal: &im
             "INT" | "BIGINT" | "TIMESTAMP_LTZ" => value.is_i64(),
             "DOUBLE" => value.is_f64() || value.is_i64(),
             "BOOLEAN" => value.is_boolean(),
+            "ARRAY<STRING>" => value.is_array(),
             other => panic!("`{table}.{name}` uses a type this test does not know: {other}"),
         };
         assert!(
@@ -115,6 +114,13 @@ fn assert_matches(table: &str, subdir: &str, full: &impl Serialize, minimal: &im
             "`{table}.{name}` is {} in the DDL but the Rust value is {value}",
             column.sql_type
         );
+        if column.sql_type == "ARRAY<STRING>" {
+            assert!(
+                minimal[name].is_array(),
+                "`{table}.{name}` is always a list, maybe empty"
+            );
+            continue;
+        }
         let is_null_when_minimal = minimal[name].is_null();
         assert_eq!(
             is_null_when_minimal,
@@ -187,19 +193,29 @@ pub fn quake(full: bool) -> QuakeEvent {
     }
 }
 
-pub fn post() -> PostEvent {
-    PostEvent {
+#[test]
+fn city_voices_events_match_their_tables() {
+    let post = BskyPost {
+        author_key: "a".into(),
+        post_key: "p".into(),
         event_time: t(1),
         ingest_time: t(2),
-        place_id: place(),
-        topic: TopicCode::new("wind").unwrap(),
-        lang: LanguageCode::new("en").unwrap(),
-    }
-}
-
-#[test]
-fn posts_match_the_table() {
-    assert_matches("posts", "log", &post(), &post());
+        text: "snow".into(),
+        langs: vec!["en".into()],
+        hashtags: Vec::new(),
+    };
+    assert_matches("bsky_posts", "pk", &post, &post);
+    let gone = BskyPostDelete {
+        event_time: t(1),
+        author_key: "a".into(),
+        post_key: "p".into(),
+    };
+    assert_matches("bsky_post_deletes", "log", &gone, &gone);
+    let account = BskyAccountDelete {
+        event_time: t(1),
+        author_key: "a".into(),
+    };
+    assert_matches("bsky_account_deletes", "log", &account, &account);
 }
 
 #[test]

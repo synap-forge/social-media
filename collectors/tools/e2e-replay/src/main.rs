@@ -2,8 +2,8 @@
 //! sources that serve the saved fixtures, and write into a real Fluss database. A second step (`tools/e2e/run.sh`)
 //! reads the rows back through Flink SQL and compares them with `expected.json`, which this tool writes.
 //!
-//! The mock posts carry canary strings (a DID, a record key, a content id, a handle in a mention, and the text of
-//! every post). `canaries.txt` lists them: none may appear in any Fluss table or in any log of the three binaries.
+//! The mock posts are invented. They carry canary strings: a DID, a record key, a content id and a handle in a mention
+//! (`canaries.txt`, never allowed in any table or log), and their own text (`texts.txt`, allowed only in `bsky_posts`).
 //! This tool checks the logs itself; the script checks the tables.
 //!
 //! Environment: `BIN_DIR` (the three binaries), `DATA_DIR`, `FIXTURES`, `OUT_DIR`, `FLUSS_BOOTSTRAP`, `FLUSS_DATABASE`.
@@ -55,7 +55,6 @@ impl Config {
 struct Post {
     text: String,
     langs: Vec<String>,
-    events: Vec<(String, String)>,
 }
 
 fn read_posts(fixtures: &Path) -> Result<Vec<Post>, String> {
@@ -74,19 +73,6 @@ fn read_posts(fixtures: &Path) -> Result<Vec<Post>, String> {
                         .collect()
                 })
                 .unwrap_or_default(),
-            events: p["expect"]["events"]
-                .as_array()
-                .map(|a| {
-                    a.iter()
-                        .map(|e| {
-                            (
-                                e[0].as_str().unwrap_or("").to_string(),
-                                e[1].as_str().unwrap_or("").to_string(),
-                            )
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
         });
     }
     Ok(posts)
@@ -99,22 +85,29 @@ fn now_us() -> i64 {
         .as_micros() as i64
 }
 
-/// The Jetstream messages: every fixture post as a new post, with the identifiers a real message carries, plus a like,
-/// a delete and an identity event that must be ignored.
+/// The record key of the fixture post with this number.
+fn rkey(i: usize) -> String {
+    format!("{RKEY}{i:03}")
+}
+
+/// The Jetstream messages: every fixture post as a new post with the identifiers a real message carries and a mention of
+/// a handle, a like and an identity event that must be ignored, the deletion of the first post, and a deleted account.
 fn jetstream_frames(posts: &[Post]) -> Vec<String> {
     let base = now_us() - 10_000_000;
+    let mention = format!("@{HANDLE}");
     let mut frames = Vec::new();
     for (i, p) in posts.iter().enumerate() {
         let t = base + i as i64 * 1_000;
+        let text = format!("{} {mention}", p.text);
         frames.push(
             json!({
                 "did": DID, "time_us": t, "kind": "commit",
                 "commit": {"rev": "3e2e", "operation": "create", "collection": "app.bsky.feed.post",
-                           "rkey": RKEY, "cid": CID,
+                           "rkey": rkey(i), "cid": CID,
                            "record": {"$type": "app.bsky.feed.post", "createdAt": "2026-12-20T00:00:00.000Z",
-                                      "langs": p.langs, "text": p.text,
+                                      "langs": p.langs, "text": text,
                                       "facets": [{"features": [{"$type": "app.bsky.richtext.facet#mention", "did": DID}],
-                                                  "index": {"byteStart": 0, "byteEnd": 1}, "handle": HANDLE}]}}
+                                                  "index": {"byteStart": p.text.len() + 1, "byteEnd": text.len()}}]}}
             })
             .to_string(),
         );
@@ -130,10 +123,11 @@ fn jetstream_frames(posts: &[Post]) -> Vec<String> {
     let t = base + posts.len() as i64 * 1_000 + 10;
     frames.push(
         json!({"did": DID, "time_us": t, "kind": "commit",
-               "commit": {"operation": "delete", "collection": "app.bsky.feed.post", "rkey": RKEY}})
+               "commit": {"operation": "delete", "collection": "app.bsky.feed.post", "rkey": rkey(0)}})
         .to_string(),
     );
     frames.push(json!({"did": DID, "time_us": t + 1, "kind": "identity", "identity": {"did": DID, "handle": HANDLE}}).to_string());
+    frames.push(json!({"did": format!("{DID}gone"), "time_us": t + 2, "kind": "account", "account": {"active": false, "status": "deleted"}}).to_string());
     frames
 }
 
@@ -389,6 +383,10 @@ async fn run() -> Result<(), String> {
                 ("JETSTREAM_URLS", ws_url),
                 ("CURSOR_STORE", "none".into()),
                 ("SUMMARY_SECONDS", "1".into()),
+                (
+                    "FINGERPRINT_KEY",
+                    "e2e-replay-key-that-is-not-a-secret".into(),
+                ),
             ],
         )?,
         spawn(
@@ -457,14 +455,6 @@ async fn run() -> Result<(), String> {
     }
 
     // What the rows must be.
-    let mut expected_posts: BTreeMap<String, u64> = BTreeMap::new();
-    for p in &posts {
-        for (place, topic) in &p.events {
-            *expected_posts
-                .entry(format!("{place}|{topic}"))
-                .or_default() += 1;
-        }
-    }
     let alert_events: u64 = alerts_lines
         .lock()
         .unwrap()
@@ -480,7 +470,9 @@ async fn run() -> Result<(), String> {
         })
         .sum();
     let expected = json!({
-        "posts": expected_posts,
+        "bsky_posts": posts.len() - 1,
+        "post_deletes": 1,
+        "account_deletes": 1,
         "alert_rows": alert_events,
         "observation_rows": 11,
         "exit_codes": exits,
@@ -492,15 +484,16 @@ async fn run() -> Result<(), String> {
     .map_err(|e| e.to_string())?;
 
     // The canaries, and the check of the logs.
-    let mut canaries: Vec<String> = vec![DID.into(), RKEY.into(), CID.into(), HANDLE.into()];
+    let canaries: Vec<String> = vec![DID.into(), RKEY.into(), CID.into(), HANDLE.into()];
     // An empty or very short text would match everything; the longer ones are what a leak would look like.
-    canaries.extend(
-        posts
-            .iter()
-            .filter(|p| p.text.chars().count() >= 12)
-            .map(|p| p.text.clone()),
-    );
+    let texts: Vec<String> = posts
+        .iter()
+        .filter(|p| p.text.chars().count() >= 12)
+        .map(|p| p.text.clone())
+        .collect();
     std::fs::write(cfg.out_dir.join("canaries.txt"), canaries.join("\n") + "\n")
+        .map_err(|e| e.to_string())?;
+    std::fs::write(cfg.out_dir.join("texts.txt"), texts.join("\n") + "\n")
         .map_err(|e| e.to_string())?;
     let mut leaks = Vec::new();
     for s in &services {
@@ -511,7 +504,7 @@ async fn run() -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
         for (n, line) in lines.iter().enumerate() {
-            for c in &canaries {
+            for c in canaries.iter().chain(&texts) {
                 if line.contains(c.as_str()) {
                     leaks.push(format!(
                         "{} line {}: contains a canary ({} characters)",

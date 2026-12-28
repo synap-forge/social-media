@@ -1,12 +1,10 @@
 //! The rows must match the Fluss tables in `schemas/fluss/` in column order, type and nullability.
 //! The DDL files are read from the repository, so a change on either side fails this test.
 
-use event_model::codes::{
-    AlertId, EventName, LanguageCode, MagnitudeType, PlaceId, QuakeId, TopicCode,
-};
+use event_model::codes::{AlertId, EventName, MagnitudeType, PlaceId, QuakeId};
 use event_model::{
-    AlertEvent, Certainty, MsgType, ObservationEvent, PostEvent, QuakeEvent, Severity, Timestamp,
-    Urgency,
+    AlertEvent, BskyAccountDelete, BskyPost, BskyPostDelete, Certainty, MsgType, ObservationEvent,
+    QuakeEvent, Severity, Timestamp, Urgency,
 };
 use fluss::row::Datum;
 use fluss_writer::{Record, Table};
@@ -76,6 +74,7 @@ fn kind(datum: &Datum<'_>) -> &'static str {
         Datum::Float64(_) => "DOUBLE",
         Datum::Int32(_) => "INT",
         Datum::Bool(_) => "BOOLEAN",
+        Datum::Array(_) => "ARRAY<STRING>",
         _ => "OTHER",
     }
 }
@@ -90,13 +89,6 @@ fn place() -> PlaceId {
 
 fn samples(full: bool) -> Vec<Record> {
     vec![
-        Record::Post(PostEvent {
-            event_time: t(1),
-            ingest_time: t(2),
-            place_id: place(),
-            topic: TopicCode::new("wind").unwrap(),
-            lang: LanguageCode::new("en").unwrap(),
-        }),
         Record::Alert(AlertEvent {
             sent_time: t(1),
             ingest_time: t(2),
@@ -137,6 +129,32 @@ fn samples(full: bool) -> Vec<Record> {
             place_id: full.then(place),
             distance_km: full.then_some(12.5),
         }),
+        Record::BskyPost(BskyPost {
+            author_key: "a".into(),
+            post_key: "p".into(),
+            event_time: t(1),
+            ingest_time: t(2),
+            text: "snow".into(),
+            langs: if full {
+                vec!["en".to_string()]
+            } else {
+                Vec::new()
+            },
+            hashtags: if full {
+                vec!["halifax".to_string()]
+            } else {
+                Vec::new()
+            },
+        }),
+        Record::BskyPostDelete(BskyPostDelete {
+            event_time: t(1),
+            author_key: "a".into(),
+            post_key: "p".into(),
+        }),
+        Record::BskyAccountDelete(BskyAccountDelete {
+            event_time: t(1),
+            author_key: "a".into(),
+        }),
     ]
 }
 
@@ -148,6 +166,12 @@ fn rows_match_the_ddl_column_for_column() {
             for (table, row) in record.rows(t(100)) {
                 seen.insert(table);
                 let columns = ddl_columns(table);
+                // A delete only needs the key columns; the rest of its row stays empty.
+                if record.is_delete() && table.is_upsert() {
+                    assert_eq!(row.len(), columns.len());
+                    assert!(row[..2].iter().all(|v| kind(v) == "STRING"));
+                    continue;
+                }
                 assert_eq!(
                     row.len(),
                     columns.len(),
@@ -184,7 +208,7 @@ fn rows_match_the_ddl_column_for_column() {
 #[test]
 fn values_land_in_the_right_columns() {
     // Position check by value, not only by type: the pk tables put their key first.
-    let alert = match &samples(true)[1] {
+    let alert = match &samples(true)[0] {
         Record::Alert(a) => a.clone(),
         _ => unreachable!(),
     };

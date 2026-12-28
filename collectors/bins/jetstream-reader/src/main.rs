@@ -1,7 +1,7 @@
-//! Bluesky Jetstream reader: weather posts about the tracked places, reduced to events and written to `posts`.
+//! Bluesky Jetstream reader: every post and every deletion, written to the `bsky_*` tables. It does no matching.
 //!
-//! Extract first, then drop: the post text is read by the extractor and gone when the call returns. Only the
-//! place, the topic, the language and the times are written. See `docs/privacy.md`.
+//! Authors and posts are stored only as keyed fingerprints, and mentions and links are cut from the text; see
+//! `message.rs`. Needs `FINGERPRINT_KEY`.
 
 mod handler;
 mod message;
@@ -10,12 +10,10 @@ mod source;
 use collector_runtime::{ConfigReader, Runtime};
 use cursor_store::{CursorKeeper, CursorNotes, CursorStore, FileStore, FlussStore, MemoryStore};
 use event_model::Timestamp;
-use extractor::Extractor;
 use fluss_writer::{FlussSink, Writer};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
-use watchlist::Data;
 
 const CURSOR_SOURCE: &str = "jetstream";
 
@@ -33,6 +31,7 @@ struct Settings {
     store: StoreKind,
     state_dir: PathBuf,
     save_every: Duration,
+    parser: message::Parser,
 }
 
 fn read_settings(r: &mut ConfigReader) -> Settings {
@@ -68,6 +67,13 @@ fn read_settings(r: &mut ConfigReader) -> Settings {
             StoreKind::None
         }
     };
+    let parser = r
+        .optional("FINGERPRINT_KEY")
+        .as_deref()
+        .and_then(message::Parser::new);
+    if parser.is_none() {
+        r.problem("FINGERPRINT_KEY is required, with at least 32 characters");
+    }
     let secs = |v: u64| Duration::from_secs(v);
     Settings {
         source: source::Settings {
@@ -84,6 +90,8 @@ fn read_settings(r: &mut ConfigReader) -> Settings {
         store,
         state_dir: PathBuf::from(r.text_or("STATE_DIR", "state")),
         save_every: secs(r.parse_min("CURSOR_SAVE_SECONDS", 5u64, 1)),
+        // A problem was recorded above when there is no parser, so these settings are never used then.
+        parser: parser.unwrap_or_else(message::Parser::unusable),
     }
 }
 
@@ -141,15 +149,7 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let data = match Data::load(&rt.config.data_dir) {
-        Ok(data) => data,
-        Err(e) => {
-            tracing::error!(error = %e, "cannot load the data files");
-            return ExitCode::from(2);
-        }
-    };
     tracing::info!(
-        places = data.places.len(),
         instances = settings.source.instances.len(),
         cursor_store = ?settings.store,
         "starting"
@@ -198,7 +198,7 @@ async fn main() -> ExitCode {
         }
     };
 
-    let mut handler = handler::Handler::new(Extractor::new(&data));
+    let mut handler = handler::Handler::new(settings.parser.clone());
     source::run(
         &settings.source,
         resume,

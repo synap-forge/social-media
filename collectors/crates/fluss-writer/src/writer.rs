@@ -122,6 +122,19 @@ impl Writer {
         }
     }
 
+    /// Queues a record, waiting for room. For records that must not be dropped: the caller stops reading its source
+    /// while it waits. Returns `false` only if the writer task is gone.
+    pub async fn send(&self, record: Record) -> bool {
+        // Counted before the send: the writer task may take the record at once.
+        self.metrics.buffered.fetch_add(1, Ordering::Relaxed);
+        let sent = self.tx.send(record).await.is_ok();
+        if !sent {
+            self.metrics.buffered.fetch_sub(1, Ordering::Relaxed);
+            self.metrics.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+        sent
+    }
+
     /// A handle for reading the counters, for example from a metrics endpoint. It does not keep the buffer open.
     pub fn metrics_reader(&self) -> MetricsReader {
         MetricsReader {
@@ -220,16 +233,12 @@ fn drain(rx: &mut mpsc::Receiver<Record>, metrics: &Metrics) -> u64 {
 mod tests {
     use super::*;
     use crate::sink::FakeSink;
-    use event_model::codes::{LanguageCode, PlaceId, TopicCode};
-    use event_model::{PostEvent, Timestamp};
+    use event_model::{BskyAccountDelete, Timestamp};
 
     fn post(n: i64) -> Record {
-        Record::Post(PostEvent {
+        Record::BskyAccountDelete(BskyAccountDelete {
             event_time: Timestamp::from_millis(n),
-            ingest_time: Timestamp::from_millis(n),
-            place_id: PlaceId::new("6173331").unwrap(),
-            topic: TopicCode::new("wind").unwrap(),
-            lang: LanguageCode::new("en").unwrap(),
+            author_key: "a".into(),
         })
     }
 
@@ -273,7 +282,7 @@ mod tests {
             .written()
             .into_iter()
             .map(|r| match r {
-                Record::Post(p) => p.event_time.as_millis(),
+                Record::BskyAccountDelete(p) => p.event_time.as_millis(),
                 _ => unreachable!(),
             })
             .collect();

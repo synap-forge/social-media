@@ -54,3 +54,15 @@ Roll back with `kubectl -n social-media rollout undo deploy/dashboard-server`, t
 - Leave out `tls` and the cert-manager annotation: the dashboard's Ingress owns the certificate. Removing that Ingress
   removes the certificate from all of them, so once a second service arrives, move the certificate to the platform
   repository (`k3-platform-deploy/cluster/base`).
+
+## The fingerprint secret
+
+The Jetstream reader stores authors and posts only as fingerprints made with a secret key. Create it once, before the
+first deployment, and keep it: with a new key, later deletions no longer match earlier posts.
+
+```bash
+kubectl -n social-media create secret generic jetstream-fingerprint --from-literal=key="$(openssl rand -hex 32)"
+```
+
+The reader collects post text from the moment it starts. Deploy it only after the privacy page, the contact address and
+the terms check of task #399 are done.

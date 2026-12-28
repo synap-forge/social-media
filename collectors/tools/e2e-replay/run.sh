@@ -81,7 +81,7 @@ kubectl -n fluss exec "${pod}" -- chmod +x /tmp/e2e/bin/jetstream-reader /tmp/e2
 echo "== replaying the fixtures through the real binaries"
 kubectl -n fluss exec "${pod}" -- env BIN_DIR=/tmp/e2e/bin DATA_DIR=/tmp/e2e/fixtures/data FIXTURES=/tmp/e2e/fixtures \
   OUT_DIR=/tmp/e2e/out FLUSS_BOOTSTRAP="${bootstrap}" FLUSS_DATABASE="${db}" /tmp/e2e/bin/e2e-replay
-for f in expected.json canaries.txt jetstream-reader.log alerts-reader.log weather-poller.log; do
+for f in expected.json canaries.txt texts.txt jetstream-reader.log alerts-reader.log weather-poller.log; do
   kubectl -n fluss cp "${pod}:/tmp/e2e/out/${f}" "${out}/${f}"
 done
 
@@ -95,7 +95,9 @@ sql="${out}/read.sql"
   echo "SET 'execution.runtime-mode' = 'batch';"
   echo "CREATE CATALOG fluss WITH ('type'='fluss','bootstrap.servers'='${bootstrap}');"
   echo "USE CATALOG fluss;"
-  echo "SELECT place_id, topic, COUNT(*) AS n FROM ${db}.posts GROUP BY place_id, topic;"
+  echo "SELECT author_key, post_key FROM ${db}.bsky_posts LIMIT 1000;"
+  echo "SELECT post_key FROM ${db}.bsky_post_deletes;"
+  echo "SELECT author_key FROM ${db}.bsky_account_deletes;"
   echo "SELECT COUNT(*) AS n FROM ${db}.observations;"
   echo "SELECT COUNT(*) AS n FROM ${db}.alerts;"
 } >"${sql}"
@@ -106,17 +108,18 @@ kubectl -n flink exec -i deploy/flink-sql-gateway -- sql-client.sh gateway --end
 all="${out}/all-tables.txt"
 : >"${all}"
 unreadable=""
-for t in posts observations alerts quakes alerts_latest observations_latest quakes_latest cursors watchlist; do
+for t in bsky_posts bsky_post_deletes bsky_account_deletes observations alerts quakes alerts_latest observations_latest quakes_latest cursors watchlist; do
   one="${out}/dump-${t}.sql"
   {
     head -7 "${sql}"
-    echo "SELECT * FROM ${db}.${t};"
+    echo "SELECT * FROM ${db}.${t}$([[ "${t}" == bsky_posts ]] && echo " LIMIT 1000");"
   } >"${one}"
   res="$(kubectl -n flink exec -i deploy/flink-sql-gateway -- sql-client.sh gateway --endpoint http://localhost:8083 <"${one}" 2>&1 || true)"
   if grep -q '\[ERROR\]' <<<"${res}"; then
     unreadable="${unreadable} ${t}"
     echo "!! ${t}: not readable: $(grep -m1 -A2 '\[ERROR\]' <<<"${res}" | tr '\n' ' ' | cut -c1-200)"
   fi
+  [[ "${t}" == bsky_posts ]] && { echo "${res}" >"${out}/bsky_posts.txt"; continue; }
   echo "--- ${t}" >>"${all}"
   echo "${res}" >>"${all}"
 done
@@ -128,36 +131,37 @@ expected = json.load(open(f"{out}/expected.json"))
 read = open(f"{out}/read.txt").read()
 failures = []
 
-# The three result tables of read.sql, in order. A table has a header row and one or more data rows.
+# The five result tables of read.sql, in order. A table has a header row and one or more data rows.
 blocks = re.findall(r"\+[-+]+\+\n(.*?)\n\+[-+]+\+\n(.*?)\n\+[-+]+\+", read, re.S)
-if len(blocks) < 3:
-    failures.append(f"expected 3 result tables in the read-back, found {len(blocks)}; first lines: {read[:300]!r}")
+if len(blocks) < 5:
+    failures.append(f"expected 5 result tables in the read-back, found {len(blocks)}; first lines: {read[:300]!r}")
 else:
     def data(block):
         return [[c.strip() for c in l.strip().strip("|").split("|")] for l in block[1].splitlines() if l.startswith("|")]
-    posts = {f"{r[0]}|{r[1]}": int(r[2]) for r in data(blocks[0])}
-    if posts != expected["posts"]:
-        missing = {k: v for k, v in expected["posts"].items() if posts.get(k) != v}
-        extra = {k: v for k, v in posts.items() if k not in expected["posts"]}
-        failures.append(f"posts differ: expected-but-different {missing}, unexpected {extra}")
-    n_obs = int(data(blocks[1])[0][0])
-    if n_obs != expected["observation_rows"]:
-        failures.append(f"observations: {n_obs} rows, expected {expected['observation_rows']}")
-    n_alerts = int(data(blocks[2])[0][0])
-    if n_alerts != expected["alert_rows"]:
-        failures.append(f"alerts: {n_alerts} rows, expected {expected['alert_rows']}")
-    print(f"posts: {sum(posts.values())} rows in {len(posts)} (place, topic) groups; observations: {n_obs}; alerts: {n_alerts}")
+    got = {
+        "bsky_posts": len(data(blocks[0])),
+        "post_deletes": len(data(blocks[1])),
+        "account_deletes": len(data(blocks[2])),
+        "observation_rows": int(data(blocks[3])[0][0]),
+        "alert_rows": int(data(blocks[4])[0][0]),
+    }
+    for name, n in got.items():
+        if n != expected[name]:
+            failures.append(f"{name}: {n} rows, expected {expected[name]}")
+    print("rows:", got)
 
-# Privacy: no canary in any table or log.
+# Privacy: no identity canary in any table or log; post text only in bsky_posts.
 canaries = [l for l in open(f"{out}/canaries.txt").read().splitlines() if l]
-haystack = open(f"{out}/all-tables.txt").read()
+texts = [l for l in open(f"{out}/texts.txt").read().splitlines() if l]
+elsewhere = open(f"{out}/all-tables.txt").read()
 for name in ("jetstream-reader", "alerts-reader", "weather-poller"):
-    haystack += "\n" + open(f"{out}/{name}.log").read()
-leaks = [c for c in canaries if c in haystack]
+    elsewhere += "\n" + open(f"{out}/{name}.log").read()
+posts_table = open(f"{out}/bsky_posts.txt").read()
+leaks = [c for c in canaries if c in elsewhere or c in posts_table] + [t for t in texts if t in elsewhere]
 if leaks:
-    failures.append(f"{len(leaks)} canary strings found in tables or logs (first has {len(leaks[0])} characters)")
+    failures.append(f"{len(leaks)} canary strings found where they must not be (first has {len(leaks[0])} characters)")
 else:
-    print(f"privacy: none of {len(canaries)} canary strings (DID, record key, content id, handle, post texts) found in 9 tables and 3 logs")
+    print(f"privacy: {len(canaries)} identity canaries in no table or log; {len(texts)} post texts only in bsky_posts")
 if unreadable:
     print("note: not readable through Flink SQL (see task #349):", ", ".join(unreadable))
     bad = [t for t in unreadable if t not in ("alerts_latest", "observations_latest", "quakes_latest", "cursors", "watchlist")]

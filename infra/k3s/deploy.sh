@@ -14,9 +14,18 @@ check_soak_stopped() {
   fi
 }
 
+# The Jetstream reader cannot start without it (task #401).
+check_fingerprint_secret() {
+  if [[ -z "$(kubectl -n "${ns}" get secret jetstream-fingerprint --ignore-not-found -o name)" ]]; then
+    echo "the secret jetstream-fingerprint is missing; see infra/k3s/README.md" >&2
+    return 1
+  fi
+}
+
 case "${1:-}" in
   plan)
     check_soak_stopped || true
+    check_fingerprint_secret || true
     if [[ -z "$(kubectl get namespace "${ns}" --ignore-not-found -o name)" ]]; then
       echo "namespace ${ns} does not exist yet; everything below will be created:"
       kubectl apply --dry-run=client -f "${here}/collectors.yaml" -f "${here}/watchlist-loader-job.yaml"
@@ -28,6 +37,7 @@ case "${1:-}" in
     ;;
   apply)
     check_soak_stopped
+    check_fingerprint_secret
     kubectl apply -f "${here}/collectors.yaml"
     for app in ${apps}; do kubectl -n "${ns}" rollout status "deploy/${app}" --timeout=5m; done
     kubectl -n "${ns}" delete job watchlist-loader --ignore-not-found

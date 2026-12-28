@@ -1,48 +1,61 @@
-use event_model::{AlertEvent, AlertLatest, ObservationEvent, PostEvent, QuakeEvent, Timestamp};
+use event_model::{
+    AlertEvent, AlertLatest, BskyAccountDelete, BskyPost, BskyPostDelete, ObservationEvent,
+    QuakeEvent, Timestamp,
+};
+use fluss::metadata::DataTypes;
 use fluss::row::Datum;
 use fluss::row::TimestampLtz;
+use fluss::row::binary_array::FlussArrayWriter;
 
 /// One normalized event to write. Alerts, observations and quakes go to a log table and to a latest-state table.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Record {
-    Post(PostEvent),
     Alert(AlertEvent),
     Observation(ObservationEvent),
     Quake(QuakeEvent),
+    BskyPost(BskyPost),
+    BskyPostDelete(BskyPostDelete),
+    BskyAccountDelete(BskyAccountDelete),
 }
 
 /// A Fluss table in the `social` database.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Table {
-    Posts,
     Alerts,
     AlertsLatest,
     Observations,
     ObservationsLatest,
     Quakes,
     QuakesLatest,
+    BskyPosts,
+    BskyPostDeletes,
+    BskyAccountDeletes,
 }
 
 impl Table {
-    pub const ALL: [Table; 7] = [
-        Table::Posts,
+    pub const ALL: [Table; 9] = [
         Table::Alerts,
         Table::AlertsLatest,
         Table::Observations,
         Table::ObservationsLatest,
         Table::Quakes,
         Table::QuakesLatest,
+        Table::BskyPosts,
+        Table::BskyPostDeletes,
+        Table::BskyAccountDeletes,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
-            Table::Posts => "posts",
             Table::Alerts => "alerts",
             Table::AlertsLatest => "alerts_latest",
             Table::Observations => "observations",
             Table::ObservationsLatest => "observations_latest",
             Table::Quakes => "quakes",
             Table::QuakesLatest => "quakes_latest",
+            Table::BskyPosts => "bsky_posts",
+            Table::BskyPostDeletes => "bsky_post_deletes",
+            Table::BskyAccountDeletes => "bsky_account_deletes",
         }
     }
 
@@ -50,7 +63,10 @@ impl Table {
     pub fn is_upsert(self) -> bool {
         matches!(
             self,
-            Table::AlertsLatest | Table::ObservationsLatest | Table::QuakesLatest
+            Table::AlertsLatest
+                | Table::ObservationsLatest
+                | Table::QuakesLatest
+                | Table::BskyPosts
         )
     }
 }
@@ -77,22 +93,27 @@ fn name<T: std::fmt::Debug>(v: &T) -> String {
     format!("{v:?}")
 }
 
+/// An `ARRAY<STRING>` value.
+fn strings(values: &[String]) -> Datum<'static> {
+    let mut array = FlussArrayWriter::new(values.len(), &DataTypes::string());
+    for (pos, value) in values.iter().enumerate() {
+        array.write_string(pos, value);
+    }
+    // Completing only checks the bytes the writer itself laid out.
+    Datum::Array(array.complete().expect("a string array is well formed"))
+}
+
 impl Record {
+    /// Whether the rows of the primary-key tables are to be deleted rather than upserted.
+    pub fn is_delete(&self) -> bool {
+        matches!(self, Record::BskyPostDelete(_))
+    }
+
     /// The rows this record produces, in the column order of the DDL in `schemas/fluss/` (`tests/ddl.rs` checks it).
     ///
     /// `now` decides `is_active` of an alert.
     pub fn rows(&self, now: Timestamp) -> Vec<(Table, Vec<Datum<'static>>)> {
         match self {
-            Record::Post(p) => vec![(
-                Table::Posts,
-                vec![
-                    ts(p.event_time),
-                    ts(p.ingest_time),
-                    text_owned(p.place_id.as_str()),
-                    text_owned(p.topic.as_str()),
-                    text_owned(p.lang.as_str()),
-                ],
-            )],
             Record::Alert(a) => {
                 let latest = a.clone().into_latest(now);
                 vec![
@@ -110,6 +131,45 @@ impl Record {
                 (Table::Quakes, quake_row(q, false)),
                 (Table::QuakesLatest, quake_row(q, true)),
             ],
+            Record::BskyPost(p) => vec![(
+                Table::BskyPosts,
+                vec![
+                    text_owned(&p.author_key),
+                    text_owned(&p.post_key),
+                    ts(p.event_time),
+                    ts(p.ingest_time),
+                    text_owned(&p.text),
+                    strings(&p.langs),
+                    strings(&p.hashtags),
+                ],
+            )],
+            Record::BskyPostDelete(d) => vec![
+                // The key of the row to delete; the other columns are not read.
+                (
+                    Table::BskyPosts,
+                    vec![
+                        text_owned(&d.author_key),
+                        text_owned(&d.post_key),
+                        Datum::Null,
+                        Datum::Null,
+                        Datum::Null,
+                        Datum::Null,
+                        Datum::Null,
+                    ],
+                ),
+                (
+                    Table::BskyPostDeletes,
+                    vec![
+                        ts(d.event_time),
+                        text_owned(&d.author_key),
+                        text_owned(&d.post_key),
+                    ],
+                ),
+            ],
+            Record::BskyAccountDelete(d) => vec![(
+                Table::BskyAccountDeletes,
+                vec![ts(d.event_time), text_owned(&d.author_key)],
+            )],
         }
     }
 }

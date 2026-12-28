@@ -3,16 +3,9 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-
-fn data_dir() -> PathBuf {
-    [env!("CARGO_MANIFEST_DIR"), "..", "..", "fixtures", "data"]
-        .iter()
-        .collect()
-}
 
 fn start(envs: &[(&str, String)]) -> (Child, mpsc::Receiver<String>) {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_jetstream-reader"));
@@ -69,7 +62,10 @@ fn wait_exit(child: &mut Child, secs: u64) -> std::process::ExitStatus {
 fn good_env() -> Vec<(&'static str, String)> {
     vec![
         ("FLUSS_BOOTSTRAP", "127.0.0.1:1".into()),
-        ("DATA_DIR", data_dir().display().to_string()),
+        (
+            "FINGERPRINT_KEY",
+            "test-secret-that-is-long-enough-000".into(),
+        ),
         ("HEALTH_ADDR", "127.0.0.1:0".into()),
         ("JETSTREAM_URLS", "ws://127.0.0.1:1/subscribe".into()), // nothing listens there
         ("CURSOR_STORE", "none".into()),
@@ -124,10 +120,16 @@ fn bad_configuration_exits_with_code_2() {
 }
 
 #[test]
-fn a_missing_data_folder_exits_with_code_2() {
-    let mut env = good_env();
-    env.retain(|(k, _)| *k != "DATA_DIR");
-    env.push(("DATA_DIR", "/nonexistent/data".into()));
-    let (mut child, _rx) = start(&env);
-    assert_eq!(wait_exit(&mut child, 10).code(), Some(2));
+fn a_missing_or_short_fingerprint_key_exits_with_code_2() {
+    for key in [None, Some("short")] {
+        let mut env = good_env();
+        env.retain(|(k, _)| *k != "FINGERPRINT_KEY");
+        if let Some(key) = key {
+            env.push(("FINGERPRINT_KEY", key.into()));
+        }
+        let (mut child, rx) = start(&env);
+        assert_eq!(wait_exit(&mut child, 10).code(), Some(2));
+        let text: Vec<String> = rx.try_iter().collect();
+        assert!(text.join("\n").contains("FINGERPRINT_KEY"));
+    }
 }

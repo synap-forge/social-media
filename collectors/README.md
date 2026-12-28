@@ -5,7 +5,7 @@ Implements the **Collectors** container. Reads public sources, extracts topic, c
 | Crate | Kind | Component |
 |---|---|---|
 | `event-model` | library | Event extractor types: normalized events with no field for raw text, handles or IPs |
-| `extractor` | library | Event extractor: topic, city and language detection |
+| `extractor` | library | Places an earthquake near a tracked city |
 | `watchlist` | library | Watchlist and gazetteer loader (reads [`../data/`](../data/)) |
 | `cursor-store` | library | Resume cursor store |
 | `fluss-writer` | library | Fluss writer: batching, log append, primary-key upsert, bounded buffer |
@@ -83,5 +83,17 @@ Common: `FLUSS_BOOTSTRAP` (required), `FLUSS_DATABASE` (default `social`), `DATA
   file) and `--dry-run` (only count). Rows that already match are skipped, so a second run writes nothing. Run it after every
   change of `data/watchlist/`. Like the other binaries it needs to run inside the cluster (Fluss brokers are not reachable from outside).
 
-Privacy: post text, handles and DIDs are never stored or logged (`../docs/privacy.md`); `crates/collector-runtime/tests/log_privacy.rs`
+Privacy: handles and DIDs are never stored, and post text is stored only in `bsky_posts` and never logged; `crates/collector-runtime/tests/log_privacy.rs`
 checks every logging call.
+
+## The Jetstream reader
+
+It writes **every** post, with its text, to `bsky_posts`, and every post and account deletion to `bsky_post_deletes` and
+`bsky_account_deletes`. It does no city matching. `FINGERPRINT_KEY` (a secret of at least 32 characters) is required:
+authors and posts are stored only as HMAC fingerprints made with it. Changing the key means later deletions no longer
+match earlier posts. Mentions and links are removed from the text.
+
+When the writer's buffer is full the reader waits instead of dropping, and the cursor does not move past what was not
+accepted. Records still in the buffer are lost if the process is killed while Fluss is unreachable.
+
+It collects from the moment it starts: do not deploy it before the items of task #399 are done.

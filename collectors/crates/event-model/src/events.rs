@@ -1,20 +1,6 @@
 use crate::Timestamp;
-use crate::codes::{AlertId, EventName, LanguageCode, MagnitudeType, PlaceId, QuakeId, TopicCode};
+use crate::codes::{AlertId, EventName, MagnitudeType, PlaceId, QuakeId};
 use serde::{Deserialize, Serialize};
-
-/// A weather post that matched a watchlist place. Table `posts`.
-///
-/// This is all that is kept of a post. There is deliberately nothing to carry the text, the author, a link or a post id.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PostEvent {
-    /// When Jetstream saw the post.
-    pub event_time: Timestamp,
-    /// When the collector built this event.
-    pub ingest_time: Timestamp,
-    pub place_id: PlaceId,
-    pub topic: TopicCode,
-    pub lang: LanguageCode,
-}
 
 /// The CAP message type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -177,32 +163,5 @@ mod tests {
         assert_eq!(latest.alert.msg_type, MsgType::Alert);
         let cancelled = alert(MsgType::Cancel, None).into_latest(now);
         assert!(!cancelled.is_active);
-    }
-
-    #[test]
-    fn events_round_trip_through_json() {
-        let post = PostEvent {
-            event_time: Timestamp::from_millis(10),
-            ingest_time: Timestamp::from_millis(11),
-            place_id: PlaceId::new("6173331").unwrap(),
-            topic: TopicCode::new("wind").unwrap(),
-            lang: LanguageCode::new("en").unwrap(),
-        };
-        let json = serde_json::to_string(&post).unwrap();
-        assert_eq!(serde_json::from_str::<PostEvent>(&json).unwrap(), post);
-
-        let a = alert(MsgType::Update, Some(7_000));
-        let json = serde_json::to_string(&a).unwrap();
-        assert_eq!(serde_json::from_str::<AlertEvent>(&json).unwrap(), a);
-
-        let latest = a.into_latest(Timestamp::from_millis(1));
-        let json = serde_json::to_string(&latest).unwrap();
-        assert_eq!(serde_json::from_str::<AlertLatest>(&json).unwrap(), latest);
-    }
-
-    #[test]
-    fn a_post_event_with_a_sentence_as_topic_cannot_be_read() {
-        let json = r#"{"event_time":1,"ingest_time":2,"place_id":"6173331","topic":"the wind is crazy today","lang":"en"}"#;
-        assert!(serde_json::from_str::<PostEvent>(json).is_err());
     }
 }
