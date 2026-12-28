@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 
 /**
@@ -41,16 +42,24 @@ public final class CityMatcher implements Serializable {
     private final Map<String, List<City>> byTag = new HashMap<>();
     /** Names in scripts without spaces between words are searched anywhere in the text. */
     private final Map<String, City> anywhere = new LinkedHashMap<>();
+    private Pattern excluded;
 
     public static CityMatcher load() {
         var matcher = new CityMatcher();
-        try (var in = new BufferedReader(new InputStreamReader(
-                CityMatcher.class.getResourceAsStream("/cities.tsv"), StandardCharsets.UTF_8))) {
-            in.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).forEach(matcher::add);
+        lines("/cities.tsv").forEach(matcher::add);
+        matcher.excluded = Pattern.compile(
+                lines("/excluded.txt").stream().map(Pattern::quote).collect(Collectors.joining("|")),
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        return matcher;
+    }
+
+    private static List<String> lines(String resource) {
+        try (var in = new BufferedReader(
+                new InputStreamReader(CityMatcher.class.getResourceAsStream(resource), StandardCharsets.UTF_8))) {
+            return in.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return matcher;
     }
 
     private void add(String line) {
@@ -72,7 +81,8 @@ public final class CityMatcher implements Serializable {
         var inText = new LinkedHashMap<String, Boolean>();
         var inTags = new LinkedHashMap<String, Boolean>();
         if (text != null) {
-            matchText(Normalizer.normalize(text, Normalizer.Form.NFC), inText);
+            // Replaced by a full stop, so the words on either side do not become neighbours.
+            matchText(excluded.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceAll("."), inText);
         }
         if (hashtags != null) {
             for (String tag : hashtags) {

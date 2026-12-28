@@ -67,6 +67,17 @@ class CityMatcherTest {
     }
 
     @Test
+    void titlesAndNamesThatHoldACityAreLeftOut() {
+        for (String text : new String[] {"Murray Head - One Night In Bangkok", "It's Always Sunny in Philadelphia",
+            "NEW PHILADELPHIA OH climate report", "Label: London Records", "The New York Jets lost",
+            "Melbourne Stars win", "A def jam Fight for New York rematch", "東京インテリアのソファ"}) {
+            assertEquals(List.of(), ids(text), text);
+        }
+        assertEquals(List.of(TOKYO), ids("東京インテリアに行った後、東京で食事"));
+        assertEquals(List.of(LONDON), ids("London Records shop is busy, London is wet"));
+    }
+
+    @Test
     void onePostCanBeAboutSeveralCities() {
         assertEquals(List.of(VANCOUVER, TOKYO), ids("Flying from Vancouver to Tokyo"));
         assertEquals(List.of(), ids("", new String[0]));

@@ -1,0 +1,10 @@
+# Titles and names that contain a tracked city but are not about it. One per line, any case; cut from the text before
+# matching. Team names and the like that only need the next or previous word are in cities.tsv instead.
+One Night in Bangkok
+Sunny in Philadelphia
+Fight for New York
+New York Zoo
+New York Times
+London Records
+New Philadelphia
+東京インテリア
