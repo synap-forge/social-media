@@ -1,5 +1,6 @@
 # Production deployment of the collectors on K3s (Tasklane #370). Writes to the Fluss database `social`.
-# Images: release 0.1.1 (run 50895968999, artifact release-record-0.1.1), pinned by index digest (amd64 + arm64).
+# Images: release 0.1.1 (run 50895968999), the Jetstream reader 0.3.0 (run 52389093772), pinned by index digest
+# (amd64 + arm64).
 # Apply with deploy.sh; see README.md.
 apiVersion: v1
 kind: Namespace
@@ -50,7 +51,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: jetstream-reader
-          image: ghcr.io/synap-forge/social-media-jetstream-reader@sha256:dba0bf02536edf37c975995fb2b1713cb2f56e82bdbaf486d5bfbba8c778728a # 0.1.1
+          image: ghcr.io/synap-forge/social-media-jetstream-reader@sha256:802238ea109e57b4470c1fd2fc5a7d8777aaa79b2da4a119c59f445158e0013c # 0.3.0
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -58,7 +59,7 @@ spec:
           env:
             - name: CURSOR_STORE
               value: fluss
-            # Needs an image built after task #401. The secret is created by hand, never committed (see README.md).
+            # Required by the 0.3.0 reader (task #401). The secret is created by hand, never committed (see README.md).
             - name: FINGERPRINT_KEY
               valueFrom:
                 secretKeyRef:
