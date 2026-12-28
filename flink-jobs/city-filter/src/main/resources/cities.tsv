@@ -1,0 +1,117 @@
+# Generated once from data/watchlist/places.json, then edited by hand. Columns, tab separated, lists split by |:
+# place_id  policy  names  regions  tags  not-before  not-after
+1796236	plain	Shanghai|上海		shanghai		
+1814906	plain	Chongqing|重庆|重慶		chongqing		
+2314302	plain	Kinshasa		kinshasa		
+745044	plain	Istanbul		istanbul		
+2332459	plain	Lagos		lagos		
+1566083	plain	Ho Chi Minh City|Saigon		hochiminhcity|saigon		
+1172451	plain	Lahore		lahore		
+1275339	plain	Mumbai|Bombay		mumbai		
+3448439	plain	São Paulo		sãopaulo		
+3530597	plain	Mexico City|CDMX|Ciudad de México		cdmx|mexicocity		
+1174872	plain	Karachi		karachi		
+1273294	plain	Delhi		delhi		
+524901	plain	Moscow|Москва|Москве		moscow		
+1185241	plain	Dhaka		dhaka		
+1835848	plain	Seoul|서울		seoul		
+1850147	plain	Tokyo|東京|东京		tokyo		
+360630	plain	Cairo|القاهرة		cairo		
+993800	plain	Johannesburg		johannesburg		
+2643743	plain	London	England|UK	london	New	Ontario|Fog
+5128581	plain	New York City|New York|NYC	NY	newyork|newyorkcity|nyc		Times|State|Yankees|Knicks|Mets
+1642911	plain	Jakarta		jakarta		
+1581130	plain	Hanoi		hanoi		
+1668341	plain	Taipei|台北|臺北		taipei		
+3936456	plain	Lima		lima		
+3688689	plain	Bogotá		bogotá		
+1819729	plain	Hong Kong|香港		hongkong		
+98182	plain	Baghdad|بغداد		baghdad		
+112931	plain	Tehran|تهران		tehran		
+3451190	plain	Rio de Janeiro		riodejaneiro		
+2293538	plain	Abidjan		abidjan		
+2147714	context	Sydney	NSW|Australia	sydney|sydneyaustralia		Sweeney
+1880252	plain	Singapore		singapore		
+2158177	plain	Melbourne		melbourne		
+160263	plain	Dar es Salaam		daressalaam		
+498817	plain	Saint Petersburg|Санкт-Петербург		saintpetersburg		
+361058	context	Alexandria	Egypt	alexandria|alexandriaegypt		Ocasio-Cortez
+1609350	plain	Bangkok|กรุงเทพ		bangkok		
+2335204	plain	Kano		kano		
+3871336	context	Santiago	Chile	santiago|santiagodechile		Bernabeu
+3369157	plain	Cape Town		capetown		
+105343	plain	Jeddah		jeddah		
+1298824	plain	Yangon		yangon		
+1138958	plain	Kabul		kabul		
+184745	plain	Nairobi		nairobi		
+2460596	plain	Bamako		bamako		
+5368361	plain	Los Angeles		losangeles		
+3117735	plain	Madrid	Spain|España	madrid	Real|Atletico	
+6167865	plain	Toronto	Ontario|ON	topoli|toronto		Raptors|Maple|Blue
+2174003	plain	Brisbane		brisbane		
+5110302	context	Brooklyn	NY	brooklyn		Nets|Beckham
+4887398	plain	Chicago		chicago		
+2063523	context	Perth	WA|Australia	perth|perthnews		
+5133273	strict	Queens	NY	queensny		
+4699066	context	Houston	TX|Texas	houston	Whitney	Astros|Rockets|Texans
+2988507	plain	Paris	France	paris		Hilton|Saint-Germain
+3981609	plain	Tijuana		tijuana		
+3526683	plain	Iztapalapa		iztapalapa		
+6077243	plain	Montréal	QC|Quebec	montréal|mtl		Canadiens
+3521081	plain	Puebla		puebla		
+3128760	plain	Barcelona	Spain|España	barcelona	FC	
+5308655	context	Phoenix	AZ|Arizona	phoenix	Joaquin	Suns
+3529612	plain	Ecatepec de Morelos		ecatepecdemorelos		
+3991164	plain	Santiago de Querétaro		santiagodequerétaro		
+4560349	plain	Philadelphia		philadelphia		
+2193733	plain	Auckland		auckland		
+4726206	plain	San Antonio		sanantonio		
+5125771	plain	Manhattan		manhattan		
+5391811	plain	San Diego		sandiego		
+5110266	plain	The Bronx|Bronx		bronx|thebronx		
+4684888	context	Dallas	TX|Texas	dallas		Cowboys|Mavericks
+5913490	plain	Calgary	AB|Alberta	calgary|yyc		Flames
+2655603	context	Birmingham	England|UK	birmingham		
+2964574	plain	Dublin		dublin		
+6094817	plain	Ottawa	Ontario|ON	ottawa|ottnews		Senators
+5946768	plain	Edmonton	AB|Alberta	edmonton|yeg		Oilers
+4160021	plain	Jacksonville		jacksonville		
+2995469	plain	Marseille		marseille		
+2509954	context	Valencia	Spain|España	valencia		CF
+6183235	plain	Winnipeg	MB|Manitoba	winnipeg		Jets
+6075357	plain	Mississauga		mississauga		
+3104324	plain	Zaragoza		zaragoza		
+2510911	plain	Sevilla		sevilla		
+6173331	plain	Vancouver	BC	vancouver|vanpoli|yvr		Canucks|Island
+5907364	plain	Brampton		brampton		
+2648579	plain	Glasgow		glasgow		
+5969782	strict	Hamilton	Ontario|ON|Ont	hamiltonontario|hamont		
+2643123	context	Manchester	England|UK	manchester		United|City
+6159905	strict	Surrey	BC	surreybc		
+2638077	plain	Sheffield	England|UK	sheffield		United|Wednesday
+6325494	context	Québec|Quebec City|Québec City	City	quebeccity|québec		
+2996944	plain	Lyon		lyon		
+2972315	plain	Toulouse		toulouse		
+6324729	plain	Halifax	NS	halifax|yhz		
+6050610	context	Laval	QC|Quebec	laval|lavalqc		
+6058560	strict	London	Ontario|ON|Ont	ldnont|londonontario		
+5950268	plain	Etobicoke		etobicoke		
+2990440	strict	Nice	France	nicefrance|villedenice		
+6066513	strict	Markham	Ontario|ON	markhamontario		
+6173577	strict	Vaughan	Ontario|ON	vaughanontario		
+5959974	plain	Gatineau		gatineau		
+6174041	strict	Victoria	BC	victoriabc|yyj		
+6141256	plain	Saskatoon		saskatoon		
+5992996	strict	Kitchener	Ontario|ON|Waterloo	kitchenerwaterloo		
+5911606	plain	Burnaby		burnaby		
+6182962	strict	Windsor	Ontario|ON|Ont	windsorontario|yqg		
+6059891	plain	Longueuil		longueuil		
+6119109	strict	Regina	SK|Sask|Saskatchewan	reginask|yqr		
+6092122	plain	Oakville		oakville		
+6122085	strict	Richmond	BC	richmondbc		Hill
+6122091	plain	Richmond Hill	Ontario|ON	richmondhill		
+5911592	strict	Burlington	Ontario|ON|Ont	burlingtonontario|burlon		
+6087029	plain	Nepean		nepean		
+6094578	plain	Oshawa		oshawa		
+5964700	plain	Greater Sudbury		greatersudbury		
+5962204	strict	Gloucester	Ontario|ON			
