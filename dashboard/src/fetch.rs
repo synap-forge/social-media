@@ -41,7 +41,9 @@ async fn text(url: String, cx: &AsyncApp) -> Result<String, String> {
 
 #[cfg(target_family = "wasm")]
 async fn text(url: String, _: &AsyncApp) -> Result<String, String> {
+    // Never the browser's copy: Cloudflare can tell the browser to keep an answer for hours (#396).
     let response = gloo_net::http::Request::get(&url)
+        .cache(web_sys::RequestCache::NoStore)
         .send()
         .await
         .map_err(|e| e.to_string())?;

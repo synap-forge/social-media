@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "tasklane": {
+      "command": "/Users/anasiri2/.local/bin/tasklane",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 The page of the demo as one GPUI app: a native desktop window, and the same code as WebAssembly in a browser.
 It is laid out like an Apache Superset dashboard (filters, numbers, gauges, graphs, a donut, a map and tables) and
-shows live data from the dashboard server, which reads Fluss. Spike results: [`../docs/spikes/gpui.md`](../docs/spikes/gpui.md).
+shows live data from the dashboard server, which reads Fluss. Spike results: `spikes/gpui.md` (in Quiet, see [`../docs/README.md`](../docs/README.md)).
 
 ```sh
 DASHBOARD_URL=http://127.0.0.1:8000 cargo run   # desktop; this is also the default address

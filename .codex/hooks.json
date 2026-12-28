@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Users/anasiri2/.local/bin/tasklane' hook session",
+            "timeout": 10
+          }
+        ],
+        "matcher": "startup|resume|clear|compact"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Users/anasiri2/.local/bin/tasklane' hook stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

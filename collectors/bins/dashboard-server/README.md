@@ -19,7 +19,7 @@ max-age=5`. `stale` is true while Fluss cannot be followed; the last data is sti
 | `GET /api/quakes` | quakes of the last 48 hours, newest first |
 
 An id that is not on the watchlist gets 404. Data routes answer 503 until every table has been loaded once. What the
-page reads and the rules behind it: [`../../../docs/dashboard-data.md`](../../../docs/dashboard-data.md).
+page reads and the rules behind it: `dashboard-data.md` (in Quiet, see [`../../../docs/README.md`](../../../docs/README.md)).
 
 ## Settings
 

@@ -12,8 +12,8 @@ Public real-time demo that compares Bluesky chatter with official alerts and mea
 | [`Backup/live-api/`](Backup/live-api/) | none in the model | Empty. Not needed; kept for reference (#374). |
 | [`dashboard/`](dashboard/) | Dashboard app | GPUI dashboard for desktop and web, with live data from the dashboard server (#363). |
 | [`web/`](web/) | none | Empty, replaced by `dashboard/`. |
-| [`docs/`](docs/) | Versions, assumptions, privacy, runbook, spikes | Markdown |
+| [`docs/`](docs/) | Spike code; the documents are in Quiet, see [`docs/README.md`](docs/README.md) | Markdown, Rust |
 
 The Flink streaming jobs and the lakehouse (Paimon) have no folder yet (#354 to #358, #366).
 
-Open assumptions (VERIFY items in the model) are tracked in [`docs/assumptions.md`](docs/assumptions.md).
+Open assumptions (VERIFY items in the model) are tracked in `assumptions.md` (in Quiet, see [`docs/README.md`](docs/README.md)).
