@@ -1,7 +1,7 @@
 name: Dashboard deploy (Cloudflare)
 
-# Builds the web version of the dashboard and publishes it to Cloudflare. Started by hand only (CI and CD stay
-# separate). Needs, in the `production` environment of the repository: the secrets CLOUDFLARE_API_TOKEN and
+# Builds the City voices web app and publishes it to Cloudflare. Started by hand only (CI and CD stay separate).
+# Needs, in the `production` environment of the repository: the secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID, and the variable API_ORIGIN (https://api.cognitivebridge.ai/dashboard).
 
 on:
@@ -16,33 +16,28 @@ concurrency:
 
 defaults:
   run:
-    working-directory: dashboard
+    working-directory: web
 
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     environment: production
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
-      - name: Toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
         with:
-          workspaces: dashboard
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
-      - name: Trunk
-        run: cargo install trunk --version 0.21.14 --locked
+      - run: npm ci
 
-      - name: Worker tests
-        run: node --test cloudflare/worker.test.mjs
-
-      - name: Build the web version
-        run: trunk build --release
+      - name: Tests and types
+        run: npm test && npm run build && npm run typecheck
 
       - name: Publish
         env:

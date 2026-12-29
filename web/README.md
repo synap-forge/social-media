@@ -1,3 +1,17 @@
-# Public live page
+# City voices web app
 
-Implements the **Public live page** container: place picker, status banner, three timeline lanes (alert, measured, chatter) and the world strip. A Rust GPUI (WebAssembly) app, served by the dashboard server and cached by Cloudflare.
+A world map with one dot per city, and a live dashboard for the chosen city: gauges, indexes, hourly and per-minute
+charts, the words, hashtags and languages people use, and the weather. Next.js (static export), ECharts. It reads only
+`/api/cities` and `/api/cities/{id}` from [`dashboard-server`](../collectors/bins/dashboard-server/), every 5 seconds,
+and never shows a post or an author.
+
+```sh
+npm ci
+npm run dev        # http://localhost:3000, against the public API; set API_ORIGIN to use another server
+npm test
+npm run typecheck
+npm run build      # static files in out/
+```
+
+In production a Cloudflare Worker (`cloudflare/worker.js`, `wrangler.jsonc`) serves `out/` and passes `/api/*` on to
+the server.
