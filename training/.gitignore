@@ -1,0 +1,5 @@
+# Real people's posts and built models stay on this machine
+data/
+out/
+.venv/
+__pycache__/

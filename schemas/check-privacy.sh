@@ -6,7 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 forbidden='text|handle|did|ip|content|body|author|username|user|email|comment|message|uri|url|rkey|cid|post_id|link|ip_address'
-allowed=' bsky_posts.text bsky_posts.author_key city_posts.text city_posts.author_key bsky_post_deletes.author_key bsky_account_deletes.author_key city_activity.author_count '
+allowed=' bsky_posts.text bsky_posts.author_key city_posts.text city_posts.author_key post_labels.author_key bsky_post_deletes.author_key bsky_account_deletes.author_key city_activity.author_count '
 bad=0
 while IFS= read -r file; do
   table="$(basename "${file}" .sql)"
