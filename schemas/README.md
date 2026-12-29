@@ -5,7 +5,7 @@ Fluss DDL shared by the collectors (Rust), Flink jobs and Live API. Per the mode
 - `fluss/log/`: replayable normalized event log tables (posts, alerts, observations, quakes).
 - `fluss/pk/`: primary-key tables for latest state, the watchlist dimension and the reader cursors.
 
-All tables live in the Fluss database `social`. `classified_events` is written by the Flink enrich job (`flink-jobs/enrich`) `chatter_scores` by the baseline job (`flink-jobs/baseline`) and `gap_scores` by the gap job (`flink-jobs/gap-scorer`). The dashboard server reads these tables directly; see `dashboard-data.md` (in Quiet, see [`../docs/README.md`](../docs/README.md)).
+All tables live in the Fluss database `social`. `classified_events`, `chatter_scores` and `gap_scores` are left from the retired scoring jobs (#409); nothing writes them now. The dashboard server reads these tables directly; see `dashboard-data.md` (in Quiet, see [`../docs/README.md`](../docs/README.md)).
 
 ## Tables
 
@@ -15,9 +15,9 @@ All tables live in the Fluss database `social`. `classified_events` is written b
 | `alerts` | log | none | alerts-reader | 30 days | Every CAP message (issue, update, cancel), one row per alert and place |
 | `observations` | log | none | weather-poller | 14 days | Measured weather per place and poll |
 | `quakes` | log | none | quake-poller | 30 days | Every version of an earthquake seen in the USGS feed |
-| `classified_events` | log | none | Flink enrich job | 30 days | One row per source event and topic, with severity; see `docs/classification.md` |
-| `chatter_scores` | primary key | `place_id, topic, hour_start` | Flink baseline job | none | Posts per place, topic and hour with a z-score; see `docs/baseline.md` |
-| `gap_scores` | primary key | `place_id, topic, hour_start` | Flink gap job | none | Posts against alerts and measurements, with a verdict and lead or lag; see `docs/gap.md` |
+| `classified_events` | log | none | nothing since #409 | 30 days | One row per source event and topic, with severity; see `docs/classification.md` |
+| `chatter_scores` | primary key | `place_id, topic, hour_start` | nothing since #409 | none | Posts per place, topic and hour with a z-score; see `docs/baseline.md` |
+| `gap_scores` | primary key | `place_id, topic, hour_start` | nothing since #409 | none | Posts against alerts and measurements, with a verdict and lead or lag; see `docs/gap.md` |
 | `bsky_posts` | primary key | `author_key, post_key` | jetstream-reader | 7 days | Every new post, with its text; one copy |
 | `bsky_post_deletes` | log | none | jetstream-reader | 7 days | Post deletions |
 | `bsky_account_deletes` | log | none | jetstream-reader | 7 days | Account deletions |

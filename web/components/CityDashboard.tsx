@@ -97,7 +97,8 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
       </div>
 
       <div className="gauges">
-        <Chart height={150} label="Posts this hour" option={gauge(theme, "posts this hour", current?.posts ?? null, 0, peak, "", theme.posts)} />
+        {/* Full circle: every hour of the range as busy as the busiest one. */}
+        <Chart height={150} label={`Posts in ${hours} hours`} option={gauge(theme, `posts in ${hours} h`, current?.posts == null ? null : index.posts, 0, peak * hours, "", theme.posts)} />
         <Chart height={150} label="Temperature" option={gauge(theme, "temperature", w?.temperature_c ?? null, -30, 45, "°C", theme.weather)} />
         <Chart height={150} label="Wind speed" option={gauge(theme, "wind", w?.wind_speed_kmh ?? null, 0, 100, "km/h", theme.weather)} />
       </div>
@@ -106,7 +107,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
         <Tile name="Activity index" value={show(index.activity)} hint="last full hour; 100 is this city's average" />
         <Tile name="Trend" value={index.trend === null ? "–" : `${index.trend > 0 ? "▲" : index.trend < 0 ? "▼" : ""} ${Math.abs(index.trend)}%`} hint="last full hour against the one before" />
         <Tile name="Voices index" value={show(index.voices)} hint="authors per 100 posts" />
-        <Tile name="Posts" value={index.posts.toLocaleString("en")} hint={`in ${hours} hours`} />
+        <Tile name="This hour" value={show(current?.posts ?? null)} hint="posts so far" />
         <Tile name="Hashtag matches" value={show(index.hashtagShare, "%")} hint="found by hashtag" />
         <Tile name="Feels like" value={show(w?.apparent_temperature_c ?? null, " °C")} hint={w ? `rain ${show(w.precipitation_mm, " mm")}, gusts ${show(w.wind_gust_kmh, " km/h")}` : "no observation"} />
       </div>

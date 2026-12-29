@@ -1,4 +1,4 @@
--- Gap scores: written hourly by the Flink gap job (flink-jobs/gap-scorer), one row per place, topic and hour that has
+-- Gap scores: written by the gap job until #409 retired it, one row per place, topic and hour that has
 -- posts, an alert or a measurement above a threshold. Rules: docs/gap.md.
 CREATE TABLE IF NOT EXISTS gap_scores (
   place_id          STRING NOT NULL,

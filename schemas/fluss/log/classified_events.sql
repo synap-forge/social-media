@@ -1,4 +1,4 @@
--- Classified events: written by the Flink enrich job (flink-jobs/enrich), read by the scorers.
+-- Classified events: written by the enrich job until #409 retired it.
 -- One row per source event and topic. It holds derived fields only, like the tables it is built from.
 CREATE TABLE IF NOT EXISTS classified_events (
   event_time      TIMESTAMP_LTZ(3) NOT NULL,  -- when it happened (post seen, alert sent, weather observed, quake origin)

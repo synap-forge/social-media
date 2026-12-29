@@ -1,4 +1,4 @@
--- Baseline scores: written hourly by the Flink baseline job (flink-jobs/baseline), one row per place, topic and hour.
+-- Baseline scores: written by the baseline job until #409 retired it, one row per place, topic and hour.
 -- A primary-key table, so scoring an hour again replaces its row instead of adding one.
 CREATE TABLE IF NOT EXISTS chatter_scores (
   place_id   STRING NOT NULL,

@@ -22,7 +22,7 @@ export default function Posts({ id, name, onClose }: { id: string; name: string;
           <h3>Recent posts about {name}</h3>
           <button onClick={() => dialog.current?.close()} aria-label="Close posts">✕</button>
         </header>
-      <p className="empty note">Last 6 hours, without names or links, filtered automatically. Some may not be about the city.</p>
+      <p className="empty note">Last 6 hours, without names or links, filtered automatically. Some may not be about the city. <a href="/privacy#contact">Report or remove a post</a></p>
       <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search these posts…" aria-label="Search the posts" />
       {!live.data && <p className="empty">{live.error ? `Posts are not available: ${live.error}` : "Loading…"}</p>}
       {live.data && !found.length && <p className="empty">{wanted ? "No post matches." : "No posts in the last 6 hours."}</p>}

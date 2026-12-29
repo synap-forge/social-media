@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import WorldMap, { METRICS, type Metric } from "./WorldMap";
 import CityDashboard from "./CityDashboard";
@@ -40,6 +41,7 @@ export default function App() {
         </div>
         <input list="cities" placeholder="Find a city…" aria-label="Find a city" onChange={(e) => { if (find(e.target.value)) e.target.value = ""; }} />
         <datalist id="cities">{cities.map((c) => <option key={c.id} value={`${c.name}, ${c.country}`} />)}</datalist>
+        <Link href="/privacy">Privacy and contact</Link>
         <span className={live.error || live.stale ? "status warn" : "status"}>{live.error ? `⚠ ${live.error}` : live.stale ? "⚠ not up to date" : live.data ? "● live" : "loading…"}</span>
       </header>
       <div className="world">
