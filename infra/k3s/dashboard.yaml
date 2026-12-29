@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dashboard-server
-          image: ghcr.io/synap-forge/social-media-dashboard-server@sha256:fba189332ed4e1f180725816a346f8f87ee98ef6d42bb1dc3fc01beaaabb0f72
+          image: ghcr.io/synap-forge/social-media-dashboard-server@sha256:eaf88c942e467722ce97563f51a542017348d38c88512da2398ed480b8eaa10e
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
