@@ -42,7 +42,7 @@ export default function App() {
         <input list="cities" placeholder="Find a city…" aria-label="Find a city" onChange={(e) => { if (find(e.target.value)) e.target.value = ""; }} />
         <datalist id="cities">{cities.map((c) => <option key={c.id} value={`${c.name}, ${c.country}`} />)}</datalist>
         <Link href="/privacy">Privacy and contact</Link>
-        <span className={live.error || live.stale ? "status warn" : "status"}>{live.error ? `⚠ ${live.error}` : live.stale ? "⚠ not up to date" : live.data ? "● live" : "loading…"}</span>
+        <span className={live.error || live.stale ? "status warn" : "status"}>{live.error ? `⚠ ${live.error}` : live.stale ? "⚠ not up to date" : live.data ? <><span className="live-dot" aria-hidden="true">●</span> live</> : "loading…"}</span>
       </header>
       <div className="world">
         <WorldMap cities={cities} metric={metric} theme={theme} selected={selected} onSelect={select} />

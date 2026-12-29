@@ -1,22 +1,22 @@
 # Graph Report - social-media  (2026-12-29)
 
 ## Corpus Check
-- 223 files · ~94,103 words
+- 223 files · ~94,105 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: .cap 16, (none) 11, .toml 3)
 
 ## Summary
-- 2716 nodes · 5581 edges · 208 communities (123 shown, 85 thin omitted)
+- 2716 nodes · 5580 edges · 208 communities (124 shown, 84 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 176 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6b3c432`
+- Built from commit: `5335e195`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- pipeline.rs
+- alerts-reader/src/source.rs
 - e2e-replay/src/main.rs
 - app.rs
 - cap.rs
@@ -37,11 +37,11 @@
 - WorldMap
 - View
 - places.rs
-- sink.rs
+- writer.rs
 - weather-poller/src/poller.rs
 - api.rs
 - fluss.rs
-- writer.rs
+- ShutdownToken
 - follow.rs
 - jetstream-reader/src/main.rs
 - dashboard-deploy.yml
@@ -109,7 +109,7 @@
 - super
 - Camera
 - .main
-- Table
+- ddl.rs
 - publish
 - include
 - data
@@ -128,7 +128,7 @@
 - spec
 - soak.yaml
 - arc
-- Writer
+- pipeline.rs
 - fetch.rs
 - .cards
 - fluss-rs-spike/src/main.rs
@@ -145,7 +145,7 @@
 - city-filter/stop.sh
 - city-summary/smoke.sh
 - city-summary/stop.sh
-- super
+- Certainty
 - tasklane
 - Flink Query Service (REST)
 - city-filter/submit.sh
@@ -179,7 +179,7 @@
 - fluss-read-spike
 - fluss-spike
 - dashboard-server
-- fetch
+- Urgency
 - Collectors
 - K3s soak run (Tasklane #352)
 - CLAUDE.md
@@ -227,11 +227,11 @@
 - 1-file cycle: `dashboard/src/map.rs -> dashboard/src/map.rs`
 - 2-file cycle: `collectors/crates/cursor-store/src/fluss_store.rs -> collectors/crates/cursor-store/src/lib.rs -> collectors/crates/cursor-store/src/fluss_store.rs`
 
-## Communities (208 total, 85 thin omitted)
+## Communities (208 total, 84 thin omitted)
 
-### Community 0 - "pipeline.rs"
-Cohesion: 0.05
-Nodes (50): main(), a_message_covering_a_watched_place_is_written_to_the_alert_tables(), an_unreachable_listing_is_an_error_and_an_empty_day_is_not(), catch_up_reads_the_listing_and_finds_the_file(), EARLY, FileReport, fixture(), garbage_and_repeats_write_nothing_and_do_not_stop_the_worker() (+42 more)
+### Community 0 - "alerts-reader/src/source.rs"
+Cohesion: 0.10
+Nodes (21): a_file_minute_converts_to_a_time_and_back(), a_notification_becomes_the_file_address(), catch_up_files(), dates_between(), file_minute(), get_cap(), get_text(), listing_links() (+13 more)
 
 ### Community 1 - "e2e-replay/src/main.rs"
 Cohesion: 0.11
@@ -290,8 +290,8 @@ Cohesion: 0.06
 Nodes (35): apiVersion, envFrom, image, imagePullPolicy, name, resources, securityContext, kind (+27 more)
 
 ### Community 15 - "Stats"
-Cohesion: 0.22
-Nodes (8): HealthStatus, metrics_have_the_service_label_and_counters(), not_healthy_until_ready(), now_ms(), Stats, with_a_silence_limit_old_success_is_unhealthy_and_a_new_one_recovers(), without_a_silence_limit_a_quiet_source_stays_healthy(), MetricsReader
+Cohesion: 0.13
+Nodes (9): HealthStatus, metrics_have_the_service_label_and_counters(), not_healthy_until_ready(), now_ms(), Stats, with_a_silence_limit_old_success_is_unhealthy_and_a_new_one_recovers(), without_a_silence_limit_a_quiet_source_stays_healthy(), serializes_as_a_plain_number() (+1 more)
 
 ### Community 16 - "collectors-ci.yml"
 Cohesion: 0.06
@@ -313,13 +313,13 @@ Nodes (13): Activity, Alert, HOUR_MS, KEEP_HOURS, KEEP_MINUTES, Observation, Pos
 Cohesion: 0.12
 Nodes (26): an_unknown_alias_language_is_rejected(), Candidate, context_beats_language(), context_words_pick_between_two_places_with_one_name(), coordinates_out_of_range_are_rejected(), duplicate_ids_are_rejected_at_the_second_entry(), each_place_is_returned_once(), finds_places_by_name_alias_and_ignores_case_and_accents() (+18 more)
 
-### Community 21 - "sink.rs"
-Cohesion: 0.12
-Nodes (9): Connected, FakeSink, FakeState, FlussSink, Sink, SinkError, TableWriter, Append (+1 more)
+### Community 21 - "writer.rs"
+Cohesion: 0.06
+Nodes (35): Table, Alerts, AlertsLatest, .ALL, BskyAccountDeletes, BskyPostDeletes, BskyPosts, Observations (+27 more)
 
 ### Community 22 - "weather-poller/src/poller.rs"
-Cohesion: 0.17
-Nodes (25): a_batch_that_keeps_failing_is_counted_and_the_cycle_ends(), a_client_error_is_not_retried(), a_cycle_writes_one_observation_per_place(), an_error_body_with_status_200_is_a_failed_batch_not_a_crash(), batches_are_split_by_batch_size(), client(), cycle(), CycleReport (+17 more)
+Cohesion: 0.11
+Nodes (34): main(), a_batch_that_keeps_failing_is_counted_and_the_cycle_ends(), a_client_error_is_not_retried(), a_cycle_writes_one_observation_per_place(), an_error_body_with_status_200_is_a_failed_batch_not_a_crash(), batches_are_split_by_batch_size(), calls_per_day(), check_budget() (+26 more)
 
 ### Community 23 - "api.rs"
 Cohesion: 0.13
@@ -329,9 +329,9 @@ Nodes (20): answer(), ApiDoc, App, Body, CACHE, cities(), cities_of(), City (+12
 Cohesion: 0.15
 Nodes (10): CALL_TIMEOUT, column_positions_match_the_table_definitions(), columns(), decode(), FlussChanges, FlussFeed, HEARTBEAT, HEARTBEAT_TIMEOUT (+2 more)
 
-### Community 25 - "writer.rs"
-Cohesion: 0.20
-Nodes (15): a_failed_write_is_retried_and_nothing_is_lost(), a_full_buffer_drops_the_newest_and_never_grows(), a_single_record_is_written_after_the_flush_interval(), backoff_grows_and_stops_at_the_maximum(), Config, config(), deliver(), drain() (+7 more)
+### Community 25 - "ShutdownToken"
+Cohesion: 0.13
+Nodes (13): main(), Amqp, catch_up_ticker(), Job, CatchUp, File, listen(), session() (+5 more)
 
 ### Community 26 - "follow.rs"
 Cohesion: 0.08
@@ -378,8 +378,8 @@ Cohesion: 0.23
 Nodes (16): axis(), bars(), base(), CityDashboard(), gauge(), hourLabel(), RANGES, TermCard() (+8 more)
 
 ### Community 39 - "AlertEvent"
-Cohesion: 0.11
-Nodes (22): a_cancel_is_never_active(), alert(), AlertEvent, AlertLatest, an_alert_is_active_until_it_expires(), Certainty, Likely, Observed (+14 more)
+Cohesion: 0.23
+Nodes (10): a_cancel_is_never_active(), alert(), AlertEvent, AlertLatest, an_alert_is_active_until_it_expires(), into_latest_keeps_the_message_and_sets_is_active(), MsgType, Alert (+2 more)
 
 ### Community 40 - "FlinkQueryService"
 Cohesion: 0.10
@@ -410,8 +410,8 @@ Cohesion: 0.12
 Nodes (8): CLICK_SLOP, FRAME, MAP_SIZE, MAX_ZOOM, NAMES_FROM, PULSE_STEP, REACH, WORLD
 
 ### Community 47 - "package.json"
-Cohesion: 0.10
-Nodes (25): react-dom, topojson-client, @types/node, @types/react, @types/react-dom, @types/topojson-client, @types/topojson-specification, typescript (+17 more)
+Cohesion: 0.11
+Nodes (24): react-dom, topojson-client, @types/node, @types/react, @types/react-dom, @types/topojson-client, @types/topojson-specification, typescript (+16 more)
 
 ### Community 48 - "codes.rs"
 Cohesion: 0.10
@@ -466,7 +466,7 @@ Cohesion: 0.22
 Nodes (8): admin_area(), build(), dump(), fold(), main(), ordinary_word_names(), pick(), read_cities()
 
 ### Community 63 - "Record"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (13): QuakeEvent, alert(), main(), observation(), post(), quake(), Record, Alert (+5 more)
 
 ### Community 64 - "template"
@@ -565,9 +565,9 @@ Nodes (11): spec, spec, spec, app.kubernetes.io/name, matchLabels, replicas, sel
 Cohesion: 0.40
 Nodes (5): Camera, near(), places_positions_on_the_map_picture(), zoom_is_limited_and_the_picture_stays_in_the_frame(), zooming_keeps_the_point_under_the_pointer()
 
-### Community 97 - "Table"
-Cohesion: 0.12
-Nodes (19): Table, Alerts, AlertsLatest, .ALL, BskyAccountDeletes, BskyPostDeletes, BskyPosts, Observations (+11 more)
+### Community 97 - "ddl.rs"
+Cohesion: 0.29
+Nodes (8): Column, ddl_columns(), kind(), place(), rows_match_the_ddl_column_for_column(), samples(), t(), values_land_in_the_right_columns()
 
 ### Community 98 - "publish"
 Cohesion: 0.25
@@ -637,9 +637,9 @@ Nodes (7): automountServiceAccountToken, template, volumes, metadata, spec, empt
 Cohesion: 0.29
 Nodes (6): apiVersion, kind, Namespace collectors, Deployment alerts-reader, apiVersion, kind
 
-### Community 116 - "Writer"
-Cohesion: 0.38
-Nodes (4): main(), calls_per_day(), check_budget(), the_budget_counts_places_times_polls()
+### Community 116 - "pipeline.rs"
+Cohesion: 0.19
+Nodes (16): a_message_covering_a_watched_place_is_written_to_the_alert_tables(), an_unreachable_listing_is_an_error_and_an_empty_day_is_not(), catch_up_reads_the_listing_and_finds_the_file(), EARLY, FileReport, fixture(), garbage_and_repeats_write_nothing_and_do_not_stop_the_worker(), mock() (+8 more)
 
 ### Community 117 - "fetch.rs"
 Cohesion: 0.43
@@ -681,6 +681,10 @@ Nodes (9): apiVersion, kind, apiVersion, kind, Namespace social-media, Deploymen
 Cohesion: 0.83
 Nodes (3): check_fingerprint_secret(), check_soak_stopped(), deploy.sh script
 
+### Community 133 - "Certainty"
+Cohesion: 0.33
+Nodes (6): Certainty, Likely, Observed, Possible, Unknown, Unlikely
+
 ### Community 135 - "Flink Query Service (REST)"
 Cohesion: 0.29
 Nodes (6): API, Build and run, Configuration (environment variables), Flink Query Service (REST), Safety notes, Using it from Next.js
@@ -697,9 +701,9 @@ Nodes (3): SyncError, RefusingToPruneEverything, Target
 Cohesion: 0.29
 Nodes (6): API description, dashboard-server, In production, Routes, Running it, Settings
 
-### Community 170 - "fetch"
-Cohesion: 0.38
-Nodes (5): fetch(), FetchError, Fatal, Retryable, Shutdown
+### Community 170 - "Urgency"
+Cohesion: 0.33
+Nodes (6): Urgency, Expected, Future, Immediate, Past, Unknown
 
 ### Community 171 - "Collectors"
 Cohesion: 0.29
@@ -714,8 +718,8 @@ Cohesion: 0.60
 Nodes (5): empty_and_punctuation_only_give_no_words(), fold(), keeps_digits_and_other_scripts(), lowercases_folds_accents_and_splits(), words()
 
 ### Community 206 - "types.ts"
-Cohesion: 0.31
-Nodes (7): Posts(), Live, useLive(), City, Envelope, Post, Terms
+Cohesion: 0.27
+Nodes (8): Posts(), Live, useLive(), City, CityDot, Envelope, Post, Terms
 
 ### Community 207 - "scripts"
 Cohesion: 0.40
@@ -724,22 +728,22 @@ Nodes (5): scripts, build, dev, test, typecheck
 ## Knowledge Gaps
 - **113 isolated node(s):** `CatchUp`, `File`, `Many`, `One`, `CountMismatch` (+108 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 927 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **85 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **84 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Timestamp` connect `Timestamp` to `pipeline.rs`, `cap.rs`, `quake-poller/src/poller.rs`, `super`, `jetstream-reader/src/source.rs`, `message.rs`, `open_meteo.rs`, `cursor-store/src/lib.rs`, `sink.rs`, `weather-poller/src/poller.rs`, `writer.rs`, `jetstream-reader/src/main.rs`, `AlertEvent`, `alerts-reader/src/main.rs`, `quake-poller/src/main.rs`, `record.rs`, `fluss_store.rs`, `schema.rs`, `Record`, `Cursor`, `Parser`, `handler.rs`, `Table`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `Timestamp` connect `Timestamp` to `alerts-reader/src/source.rs`, `cap.rs`, `quake-poller/src/poller.rs`, `jetstream-reader/src/source.rs`, `message.rs`, `open_meteo.rs`, `Stats`, `cursor-store/src/lib.rs`, `writer.rs`, `weather-poller/src/poller.rs`, `ShutdownToken`, `jetstream-reader/src/main.rs`, `AlertEvent`, `alerts-reader/src/main.rs`, `quake-poller/src/main.rs`, `record.rs`, `fluss_store.rs`, `schema.rs`, `Record`, `Cursor`, `Parser`, `handler.rs`, `ddl.rs`, `pipeline.rs`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **What connects `CatchUp`, `File`, `Many` to the rest of the system?**
   _113 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `pipeline.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.05170998632010944 - nodes in this community are weakly interconnected._
-- **Why does `CityMatcher` connect `CityMatcher` to `CityMatcher.java`, `org.junit.jupiter.api.Test`, `ResultMapper.java`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Should `alerts-reader/src/source.rs` be split into smaller, more focused modules?**
+  _Cohesion score 0.10420168067226891 - nodes in this community are weakly interconnected._
+- **Why does `Record` connect `Record` to `ddl.rs`, `quake-poller/src/poller.rs`, `jetstream-reader/src/source.rs`, `AlertEvent`, `message.rs`, `Parser`, `handler.rs`, `record.rs`, `pipeline.rs`, `writer.rs`, `weather-poller/src/poller.rs`, `Timestamp`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `e2e-replay/src/main.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.11363636363636363 - nodes in this community are weakly interconnected._
-- **Why does `Record` connect `Record` to `pipeline.rs`, `Table`, `quake-poller/src/poller.rs`, `jetstream-reader/src/source.rs`, `AlertEvent`, `message.rs`, `Parser`, `handler.rs`, `record.rs`, `sink.rs`, `weather-poller/src/poller.rs`, `writer.rs`, `Timestamp`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `CityMatcher` connect `CityMatcher` to `CityMatcher.java`, `org.junit.jupiter.api.Test`, `ResultMapper.java`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Should `app.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.08666666666666667 - nodes in this community are weakly interconnected._
