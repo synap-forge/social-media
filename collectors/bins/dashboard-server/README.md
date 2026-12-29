@@ -13,6 +13,8 @@ cannot be followed; the last data is still served. Times are Unix milliseconds.
 |---|---|
 | `GET /api/cities` | every city: name, position, posts and authors this hour, posts in 24 hours, weather |
 | `GET /api/cities/{id}` | one city: weather, active alerts, hourly rows (48 hours, with posts per category) and minute rows (2 hours) with hashtags, words and languages |
+| `GET /api/categories` | categories of the last 24 hours over all cities, with their post counts, most first |
+| `GET /api/categories/{category}/posts/{page}` | `total` and 100 posts of one category, newest first: `time_ms`, `text`, `languages`, `cities` |
 | `GET /api/cities/{id}/posts` | up to 50 posts of the last 24 hours, newest first: `time_ms`, `text`, `languages`, `matched_by`, `category` |
 
 The server follows `city_activity`, `observations_latest`, `alerts_latest`, the last 24 hours of `city_posts` and the last 48 hours of `post_labels`

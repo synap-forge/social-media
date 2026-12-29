@@ -284,7 +284,6 @@ impl View {
         let city = self.posts.entry(post.place_id.clone()).or_default();
         let at = city.partition_point(|p| p.time_ms > post.time_ms);
         city.insert(at, post);
-        city.truncate(posts::PER_CITY);
     }
 
     fn delete_post(&mut self, post: &Post) {
@@ -300,7 +299,53 @@ impl View {
             .into_iter()
             .flatten()
             .filter(|p| p.time_ms >= now_ms - posts::KEEP_MS)
+            .take(posts::PER_CITY)
             .collect()
+    }
+
+    /// Every post of the last day with a sure category, once however many cities it is about, with those cities.
+    fn categorised(&self, now_ms: i64) -> impl Iterator<Item = (&str, &Post, Vec<&str>)> {
+        let mut found: HashMap<(&str, &str), (&str, &Post, Vec<&str>)> = HashMap::new();
+        for post in self.posts.values().flatten() {
+            if post.time_ms < now_ms - posts::KEEP_MS {
+                continue;
+            }
+            let Some(category) = self.category(post) else {
+                continue;
+            };
+            found
+                .entry((&post.author_key, &post.post_key))
+                .or_insert_with(|| (category, post, Vec::new()))
+                .2
+                .push(&post.place_id);
+        }
+        found.into_values()
+    }
+
+    /// How many posts of the last day each category has, over all cities.
+    pub fn category_counts(&self, now_ms: i64) -> HashMap<String, usize> {
+        let mut counts = HashMap::new();
+        for (category, ..) in self.categorised(now_ms) {
+            *counts.entry(category.to_string()).or_default() += 1;
+        }
+        counts
+    }
+
+    /// The posts of one category, newest first, each with the cities it is about.
+    pub fn category_posts(&self, category: &str, now_ms: i64) -> Vec<(&Post, Vec<&str>)> {
+        let mut found: Vec<_> = self
+            .categorised(now_ms)
+            .filter(|(of, ..)| *of == category)
+            .map(|(_, post, mut places)| {
+                places.sort_unstable();
+                (post, places)
+            })
+            .collect();
+        // The fingerprints only settle the order of posts of the same millisecond, so pages do not shuffle.
+        found.sort_by(|(a, _), (b, _)| {
+            (b.time_ms, &b.author_key, &b.post_key).cmp(&(a.time_ms, &a.author_key, &a.post_key))
+        });
+        found
     }
 
     /// Drops what the page no longer shows, so memory does not grow with the tables.

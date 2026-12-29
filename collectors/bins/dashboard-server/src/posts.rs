@@ -6,8 +6,10 @@ use std::sync::LazyLock;
 
 /// Posts older than this are not shown.
 pub const KEEP_MS: i64 = 24 * 3_600_000;
-/// The newest posts kept for each city.
+/// The newest posts listed for a city.
 pub const PER_CITY: usize = 50;
+/// Posts on one page of a category.
+pub const PER_PAGE: usize = 100;
 /// More hashtags than this is advertising, often naming many cities.
 const MAX_HASHTAGS: usize = 8;
 

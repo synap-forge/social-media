@@ -22,7 +22,7 @@ export default function Privacy() {
         <li>Counts of posts and authors per city, and the languages used.</li>
         <li>Words and hashtags that several authors used.</li>
         <li>How many posts were about each topic.</li>
-        <li>Recent posts about a city, from the last 24 hours, without author or link. We mask handles, links and email addresses and leave out posts with blocked terms. A post can carry its topic. The filter is automatic and can miss things.</li>
+        <li>Recent posts about a city or a topic, from the last 24 hours, without author or link. We mask handles, links and email addresses and leave out posts with blocked terms. A post can carry its topic. The filter is automatic and can miss things.</li>
       </ul>
 
       <h2>How long we keep it, and where</h2>

@@ -42,7 +42,7 @@ already open. It is the web Worker's `API_ORIGIN` and the desktop app's `DASHBOA
 
 1. Point `api.cognitivebridge.ai` at the cluster's public addresses in DNS (`kubectl -n kube-system get svc traefik`).
    The certificate comes from the `letsencrypt-prod` issuer and needs that record.
-2. Publish the images (workflow "Collectors images") and put the `dashboard-server` index digest in `dashboard.yaml`.
+2. Publish the images (workflow "Collectors images"; `bins` takes `all` or names such as `dashboard-server`) and put the `dashboard-server` index digest in `dashboard.yaml`.
 3. `infra/k3s/dashboard.sh plan`, read it, then `infra/k3s/dashboard.sh apply`.
 
 Roll back with `kubectl -n social-media rollout undo deploy/dashboard-server`, then put the previous digest back in

@@ -316,9 +316,13 @@ async fn the_openapi_file_describes_every_route_and_each_one_answers() {
     let (status, _, spec) = get(&router, "/api/openapi.json").await;
     assert_eq!(status, 200);
     let paths = spec["paths"].as_object().unwrap();
-    assert_eq!(paths.len(), 3, "{:?}", paths.keys());
+    assert_eq!(paths.len(), 5, "{:?}", paths.keys());
     for path in paths.keys() {
-        let (status, ..) = get(&router, &path.replace("{id}", &place)).await;
+        let real = path
+            .replace("{id}", &place)
+            .replace("{category}", "sport")
+            .replace("{page}", "0");
+        let (status, ..) = get(&router, &real).await;
         assert_eq!(status, 200, "{path}");
     }
     // Every schema that is referred to is in the file.
@@ -490,4 +494,75 @@ async fn counts_categories_by_hour_and_tags_only_sure_posts() {
     assert!(tags.contains(&("a goal", Some("sport"))));
     assert!(tags.contains(&("hmm", None)));
     assert!(!body.to_string().contains("fingerprint"));
+}
+
+#[tokio::test]
+async fn lists_the_posts_of_a_category_over_all_cities_once_each() {
+    let now = now_ms();
+    let shared = loaded(Vec::new());
+    let (router, _) = app(shared.clone());
+    let places = data().places;
+    let two: Vec<String> = places
+        .iter()
+        .take(2)
+        .map(|p| p.id.as_str().to_string())
+        .collect();
+    let mut changes = Vec::new();
+    let mut add = |place: &str, key: String, age: i64, category: &str, score: f64| {
+        changes.push(Change::Put(Row::Post(Post {
+            place_id: place.into(),
+            author_key: "author-fingerprint".into(),
+            post_key: key.clone(),
+            time_ms: now - age,
+            matched_by: "text".into(),
+            text: format!("post {key}"),
+            languages: Vec::new(),
+            category: None,
+        })));
+        changes.push(Change::Put(Row::Label(Label {
+            place_id: place.into(),
+            author_key: "author-fingerprint".into(),
+            post_key: key,
+            time_ms: now - age,
+            category: category.into(),
+            score,
+        })));
+    };
+    // One post about both cities, more sport posts than one page or one city lists, one doubtful and one old.
+    add(&two[0], "both".into(), 0, "sport", 0.9);
+    add(&two[1], "both".into(), 0, "sport", 0.9);
+    for i in 1..=120 {
+        add(&two[0], format!("s{i}"), i * 1_000, "sport", 0.9);
+    }
+    add(&two[0], "travel".into(), 5, "travel", 0.9);
+    add(&two[0], "unsure".into(), 6, "sport", 0.1);
+    add(&two[0], "old".into(), 25 * HOUR_MS, "sport", 0.9);
+    shared.write().unwrap().apply(changes, now);
+
+    let (status, _, body) = get(&router, "/api/categories").await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body["data"],
+        serde_json::json!([{"category": "sport", "posts": 121}, {"category": "travel", "posts": 1}])
+    );
+    let (_, _, first) = get(&router, "/api/categories/sport/posts/0").await;
+    assert_eq!(first["data"]["total"], 121);
+    assert_eq!(first["data"]["posts"].as_array().unwrap().len(), 100);
+    assert_eq!(first["data"]["posts"][0]["text"], "post both");
+    assert_eq!(
+        first["data"]["posts"][0]["cities"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(!first.to_string().contains("fingerprint"));
+    let (_, _, second) = get(&router, "/api/categories/sport/posts/1").await;
+    assert_eq!(second["data"]["posts"].as_array().unwrap().len(), 21);
+    assert_eq!(second["data"]["posts"][20]["text"], "post s120");
+    let (_, _, none) = get(&router, "/api/categories/unclear/posts/0").await;
+    assert_eq!(none["data"]["total"], 0);
+
+    let (_, _, city) = get(&router, &format!("/api/cities/{}/posts", two[0])).await;
+    assert_eq!(city["data"].as_array().unwrap().len(), 50);
 }

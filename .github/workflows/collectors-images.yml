@@ -1,6 +1,6 @@
 name: Collectors images
 
-# Builds the collector images natively for linux/amd64 and linux/arm64, smoke-tests each one, and (only when
+# Builds the collector images (all of them, or those named in `bins`) natively for linux/amd64 and linux/arm64, smoke-tests each one, and (only when
 # `publish` is ticked, on the default branch) publishes them to GHCR under an immutable version tag with a release
 # record. A tag that already exists is never overwritten. Deploying is a separate step: put the digests from the
 # release record into the deployment repository.
@@ -15,6 +15,10 @@ on:
         description: "Immutable image version, for example 0.1.0 (digits and dots only)"
         type: string
         required: true
+      bins:
+        description: "Which to build: all, or names separated by commas, for example dashboard-server"
+        type: string
+        default: all
       publish:
         description: "Publish to GHCR (default branch only; unticked is a dry run that builds and tests)"
         type: boolean
@@ -24,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: collectors-images-${{ inputs.image-version }}
+  group: collectors-images-${{ inputs.image-version }}-${{ inputs.bins }}
   cancel-in-progress: false
 
 env:
@@ -34,6 +38,8 @@ env:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    outputs:
+      bins: ${{ steps.select.outputs.bins }}
     steps:
       - name: Check the inputs
         env:
@@ -47,6 +53,21 @@ jobs:
             echo "::error::Publishing is only allowed from the default branch."; exit 1
           fi
 
+      - name: Choose the binaries
+        id: select
+        env:
+          WANTED: ${{ inputs.bins }}
+        run: |
+          set -euo pipefail
+          all="jetstream-reader alerts-reader weather-poller quake-poller watchlist-loader dashboard-server"
+          read -r -a wanted <<<"$(tr ',' ' ' <<<"$WANTED" | tr '\n' ' ')"
+          [[ ${#wanted[@]} -gt 0 ]] || { echo "::error::bins is empty"; exit 1; }
+          if [[ "${wanted[*]}" == all ]]; then read -r -a wanted <<<"$all"; fi
+          for bin in "${wanted[@]}"; do
+            [[ " $all " == *" $bin "* ]] || { echo "::error::unknown binary '$bin'; one of: all $all"; exit 1; }
+          done
+          echo "bins=$(printf '%s\n' "${wanted[@]}" | sort -u | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
+
   build:
     needs: validate
     name: ${{ matrix.bin }} (${{ matrix.platform }})
@@ -58,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bin: [jetstream-reader, alerts-reader, weather-poller, quake-poller, watchlist-loader, dashboard-server]
+        bin: ${{ fromJSON(needs.validate.outputs.bins) }}
         platform: [linux/amd64, linux/arm64]
         include:
           - { platform: linux/amd64, runner: ubuntu-24.04, arch: amd64 }
@@ -152,8 +173,10 @@ jobs:
 
   publish:
     if: ${{ inputs.publish }}
-    needs: build
+    needs: [validate, build]
     runs-on: ubuntu-24.04
+    env:
+      BINS: ${{ needs.validate.outputs.bins }}
     permissions:
       contents: read
       packages: write
@@ -176,7 +199,7 @@ jobs:
           set -euo pipefail
           : > record.json
           echo '{"version": "'"$VERSION"'", "images": {}}' > record.json
-          for bin in jetstream-reader alerts-reader weather-poller quake-poller watchlist-loader dashboard-server; do
+          for bin in $(jq -r '.[]' <<<"$BINS"); do
             image="$REGISTRY/social-media-$bin"
             if docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
               echo "::error::$image:$VERSION already exists; tags are immutable. Pick a new image-version."; exit 1
@@ -196,7 +219,7 @@ jobs:
 
       - name: Check that both platforms are in every published index
         run: |
-          for bin in jetstream-reader alerts-reader weather-poller quake-poller watchlist-loader dashboard-server; do
+          for bin in $(jq -r '.[]' <<<"$BINS"); do
             platforms=$(docker buildx imagetools inspect "$REGISTRY/social-media-$bin:$VERSION" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
             for want in linux/amd64 linux/arm64; do
               grep -q "$want" <<<"$platforms" || { echo "::error::$bin is missing $want ($platforms)"; exit 1; }

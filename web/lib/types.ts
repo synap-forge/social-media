@@ -29,3 +29,7 @@ export interface City {
 export interface Envelope<T> { stale: boolean; data: T }
 
 export interface Post { time_ms: number; matched_by: string; text: string; languages: string[]; category: string | null }
+
+export interface CategoryCount { category: string; posts: number }
+export interface CategoryPost { time_ms: number; text: string; languages: string[]; cities: string[] }
+export interface CategoryPage { total: number; posts: CategoryPost[] }

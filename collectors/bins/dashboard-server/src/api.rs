@@ -2,6 +2,7 @@
 
 use crate::follow::{Shared, now_ms};
 use crate::guard::{Guard, guard};
+use crate::posts::PER_PAGE;
 use crate::view::{Activity, Alert, HOUR_MS, Observation, Post, View};
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
@@ -30,6 +31,11 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         .route("/api/cities", get(cities))
         .route("/api/cities/{id}", get(city))
         .route("/api/cities/{id}/posts", get(posts))
+        .route("/api/categories", get(categories))
+        .route(
+            "/api/categories/{category}/posts/{page}",
+            get(category_posts),
+        )
         .route("/api/openapi.json", get(openapi))
         .route("/api/{*rest}", get(|| async { Refusal::NoSuchRoute }))
         .fallback_service(ServeDir::new(static_dir))
@@ -47,7 +53,7 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         (url = "https://api.cognitivebridge.ai/dashboard", description = "Public"),
         (url = "http://127.0.0.1:8000", description = "Local")
     ),
-    paths(cities, city, posts)
+    paths(cities, city, posts, categories, category_posts)
 )]
 pub(crate) struct ApiDoc;
 
@@ -262,5 +268,91 @@ async fn posts(State(app): State<App>, Path(id): Path<String>) -> Result<Respons
                 ..p.clone()
             })
             .collect::<Vec<Post>>()
+    })
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct CategoryCount {
+    category: String,
+    /// Posts of the last 24 hours, over all cities.
+    posts: usize,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct CategoryPost {
+    time_ms: i64,
+    text: String,
+    languages: Vec<String>,
+    /// The names of the cities the post is about.
+    cities: Vec<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct CategoryPage {
+    /// All posts of the category, not only this page's.
+    total: usize,
+    posts: Vec<CategoryPost>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/categories",
+    summary = "What the posts of the last day are about, over all cities, most posts first",
+    responses(
+        (status = 200, description = "OK", body = Body<Vec<CategoryCount>>),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
+async fn categories(State(app): State<App>) -> Result<Response, Refusal> {
+    answer(&app, |view| {
+        let mut found: Vec<CategoryCount> = view
+            .category_counts(now_ms())
+            .into_iter()
+            .map(|(category, posts)| CategoryCount { category, posts })
+            .collect();
+        found.sort_by(|a, b| (b.posts, &a.category).cmp(&(a.posts, &b.category)));
+        found
+    })
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/categories/{category}/posts/{page}",
+    summary = "The posts of one category, newest first, 100 to a page, without author or link",
+    params(
+        ("category" = String, Path, description = "A category from `/api/categories`"),
+        ("page" = usize, Path, description = "0 is the newest"),
+    ),
+    responses(
+        (status = 200, description = "OK; empty for a category without posts", body = Body<CategoryPage>),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
+async fn category_posts(
+    State(app): State<App>,
+    Path((category, page)): Path<(String, usize)>,
+) -> Result<Response, Refusal> {
+    answer(&app, |view| {
+        let found = view.category_posts(&category, now_ms());
+        let name = |id: &&str| {
+            PlaceId::new(*id)
+                .ok()
+                .and_then(|id| app.places.get(&id))
+                .map(|p| p.name.clone())
+        };
+        CategoryPage {
+            total: found.len(),
+            posts: found
+                .iter()
+                .skip(page.saturating_mul(PER_PAGE))
+                .take(PER_PAGE)
+                .map(|(post, places)| CategoryPost {
+                    time_ms: post.time_ms,
+                    text: post.text.clone(),
+                    languages: post.languages.clone(),
+                    cities: places.iter().filter_map(name).collect(),
+                })
+                .collect(),
+        }
     })
 }
