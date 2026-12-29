@@ -69,11 +69,13 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
     index: indexes(city.hours, hours, now),
     hourly: series(city.hours, HOUR_MS, hours, now),
     minutely: series(city.minutes, 60_000, 60, now),
+    // The server keeps a day of posts, so a longer range lists that day.
+    listed: { hours: Math.min(hours, 24), since: now - (now % HOUR_MS) - (Math.min(hours, 24) - 1) * HOUR_MS, counted: indexes(city.hours, Math.min(hours, 24), now).posts },
     peak: Math.max(1, ...city.hours.map((h) => h.posts ?? 0)),
   }, [city, hours, now]);
 
   if (!city || !view) return <aside className="city"><p className="empty">{live.error ?? "Loading…"}</p><button onClick={onClose}>Close</button></aside>;
-  const { index, hourly, minutely, peak } = view;
+  const { index, hourly, minutely, listed, peak } = view;
   const current = hourly.at(-1);
   const w = city.weather;
   const show = (v: number | null, suffix = "") => (v === null ? "–" : `${v}${suffix}`);
@@ -128,7 +130,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
           series: [{ name: "Posts", type: "bar", data: minutely.map((p) => p.posts), itemStyle: { color: theme.posts, borderRadius: [4, 4, 0, 0] } }] }} />
       </section>
 
-      {reading && <Posts id={id} name={city.name} onClose={() => setReading(false)} />}
+      {reading && <Posts id={id} name={city.name} {...listed} onClose={() => setReading(false)} />}
       <TermCard title="Words people use" rows={city.hours} pick={(r) => r.words} hours={hours} now={now} theme={theme} />
       <TermCard title="Hashtags" rows={city.hours} pick={(r) => r.hashtags} hours={hours} now={now} theme={theme} />
       <TermCard title="Languages (authors, counted hourly)" rows={city.hours} pick={(r) => r.languages} hours={hours} now={now} theme={theme} />

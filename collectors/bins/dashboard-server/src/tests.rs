@@ -407,7 +407,7 @@ async fn shows_the_newest_posts_of_a_city_and_drops_deleted_ones() {
             put(post("a", 60_000, "older, ask @bo.bsky.social")),
             put(post("b", 1_000, "newer")),
             put(post("c", 2_000, "porn")),
-            put(post("d", 7 * HOUR_MS, "too old")),
+            put(post("d", 25 * HOUR_MS, "too old")),
             put(post("e", 3_000, "to be deleted")),
             Change::Delete(post("e", 3_000, "to be deleted")),
         ],

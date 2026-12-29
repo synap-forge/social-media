@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 /// Posts older than this are not shown.
-pub const KEEP_MS: i64 = 6 * 3_600_000;
+pub const KEEP_MS: i64 = 24 * 3_600_000;
 /// The newest posts kept for each city.
 pub const PER_CITY: usize = 50;
 /// More hashtags than this is advertising, often naming many cities.
