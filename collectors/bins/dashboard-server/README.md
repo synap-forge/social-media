@@ -13,8 +13,11 @@ cannot be followed; the last data is still served. Times are Unix milliseconds.
 |---|---|
 | `GET /api/cities` | every city: name, position, posts and authors this hour, posts in 24 hours, weather |
 | `GET /api/cities/{id}` | one city: weather, active alerts, hourly rows (48 hours) and minute rows (2 hours) with hashtags, words and languages |
+| `GET /api/cities/{id}/posts` | up to 50 posts of the last 6 hours, newest first: `time_ms`, `text`, `languages`, `matched_by` |
 
-The server follows `city_activity`, `observations_latest` and `alerts_latest`. An id that is not on the watchlist gets
+The server follows `city_activity`, `observations_latest`, `alerts_latest` and the last 6 hours of `city_posts`. Posts carry
+no author or link; `@` handles, links and email addresses are masked, and posts with blocked terms (`src/blocked.txt`) or
+more than 8 hashtags are left out. An id that is not on the watchlist gets
 404. Data routes answer 503 until every table has been loaded once.
 
 ## Settings

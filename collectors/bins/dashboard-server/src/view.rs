@@ -1,5 +1,6 @@
 //! The in-memory copy of the result tables that every request is answered from.
 
+use crate::posts;
 use std::collections::{BTreeMap, HashMap};
 
 pub const HOUR_MS: i64 = 3_600_000;
@@ -13,16 +14,23 @@ pub enum TableKind {
     Observations,
     Alerts,
     Activity,
+    Posts,
 }
 
 impl TableKind {
-    pub const ALL: [TableKind; 3] = [Self::Observations, Self::Alerts, Self::Activity];
+    pub const ALL: [TableKind; 4] = [
+        Self::Observations,
+        Self::Alerts,
+        Self::Activity,
+        Self::Posts,
+    ];
 
     pub fn table(self) -> &'static str {
         match self {
             Self::Observations => "observations_latest",
             Self::Alerts => "alerts_latest",
             Self::Activity => "city_activity",
+            Self::Posts => "city_posts",
         }
     }
 }
@@ -98,11 +106,28 @@ impl Activity {
     }
 }
 
+/// One post about a city. The fingerprints only find it again when it is deleted; they are never sent out.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
+pub struct Post {
+    #[serde(skip)]
+    pub place_id: String,
+    #[serde(skip)]
+    pub author_key: String,
+    #[serde(skip)]
+    pub post_key: String,
+    pub time_ms: i64,
+    /// `text`, `hashtag` or `both`.
+    pub matched_by: String,
+    pub text: String,
+    pub languages: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Row {
     Observation(Observation),
     Alert(Alert),
     Activity(Activity),
+    Post(Post),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -116,6 +141,8 @@ pub struct View {
     observations: HashMap<String, Observation>,
     alerts: HashMap<(String, String), Alert>,
     activity: HashMap<(String, i32, i64), Activity>,
+    /// Newest first, per city.
+    posts: HashMap<String, Vec<Post>>,
     loaded: HashMap<TableKind, bool>,
 }
 
@@ -126,6 +153,7 @@ impl View {
             TableKind::Observations => self.observations.clear(),
             TableKind::Alerts => self.alerts.clear(),
             TableKind::Activity => self.activity.clear(),
+            TableKind::Posts => self.posts.clear(),
         }
         for row in rows {
             self.put(row);
@@ -176,6 +204,7 @@ impl View {
                 self.activity
                     .insert((r.place_id.clone(), r.minutes, r.start_ms), r);
             }
+            Row::Post(r) => self.put_post(r),
         }
     }
 
@@ -192,13 +221,46 @@ impl View {
                 self.activity
                     .remove(&(r.place_id.clone(), r.minutes, r.start_ms));
             }
+            Row::Post(r) => self.delete_post(r),
         }
+    }
+
+    fn put_post(&mut self, mut post: Post) {
+        // A new version replaces the old one, also when the new one may not be shown.
+        self.delete_post(&post);
+        let Some(text) = posts::shown(&post.text) else {
+            return;
+        };
+        post.text = text;
+        let city = self.posts.entry(post.place_id.clone()).or_default();
+        let at = city.partition_point(|p| p.time_ms > post.time_ms);
+        city.insert(at, post);
+        city.truncate(posts::PER_CITY);
+    }
+
+    fn delete_post(&mut self, post: &Post) {
+        if let Some(city) = self.posts.get_mut(&post.place_id) {
+            city.retain(|p| (&p.author_key, &p.post_key) != (&post.author_key, &post.post_key));
+        }
+    }
+
+    /// The newest posts about a city.
+    pub fn posts(&self, place_id: &str, now_ms: i64) -> Vec<&Post> {
+        self.posts
+            .get(place_id)
+            .into_iter()
+            .flatten()
+            .filter(|p| p.time_ms >= now_ms - posts::KEEP_MS)
+            .collect()
     }
 
     /// Drops what the page no longer shows, so memory does not grow with the tables.
     fn trim(&mut self, now_ms: i64) {
         self.alerts.retain(|_, a| a.active_at(now_ms));
         self.activity.retain(|_, a| a.is_recent(now_ms));
+        for city in self.posts.values_mut() {
+            city.retain(|p| p.time_ms >= now_ms - posts::KEEP_MS);
+        }
     }
 
     /// The recent windows of every city, in no order.

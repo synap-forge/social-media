@@ -2,8 +2,10 @@
 
 A world map with one dot per city, and a live dashboard for the chosen city: gauges, indexes, hourly and per-minute
 charts, the words, hashtags and languages people use, and the weather. Next.js (static export), ECharts. It reads only
-`/api/cities` and `/api/cities/{id}` from [`dashboard-server`](../collectors/bins/dashboard-server/), every 5 seconds,
-and never shows a post or an author.
+`/api/cities`, `/api/cities/{id}` and
+`/api/cities/{id}/posts` from [`dashboard-server`](../collectors/bins/dashboard-server/), every 5 seconds,
+and lists recent posts without
+author or link.
 
 ```sh
 npm ci

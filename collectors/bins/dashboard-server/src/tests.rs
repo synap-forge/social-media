@@ -3,7 +3,7 @@
 use crate::api::{App, router};
 use crate::follow::{Changes, Feed, FeedError, Shared, follow, now_ms};
 use crate::guard::Guard;
-use crate::view::{Activity, Alert, Change, HOUR_MS, Row, TableKind, View};
+use crate::view::{Activity, Alert, Change, HOUR_MS, Post, Row, TableKind, View};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
@@ -316,7 +316,7 @@ async fn the_openapi_file_describes_every_route_and_each_one_answers() {
     let (status, _, spec) = get(&router, "/api/openapi.json").await;
     assert_eq!(status, 200);
     let paths = spec["paths"].as_object().unwrap();
-    assert_eq!(paths.len(), 2, "{:?}", paths.keys());
+    assert_eq!(paths.len(), 3, "{:?}", paths.keys());
     for path in paths.keys() {
         let (status, ..) = get(&router, &path.replace("{id}", &place)).await;
         assert_eq!(status, 200, "{path}");
@@ -383,4 +383,51 @@ async fn a_city_shows_its_hours_minutes_and_weather_without_its_own_name() {
         data().places.iter().next().unwrap().name.as_str()
     );
     assert_eq!(get(&router, "/api/cities/999999999999").await.0, 404);
+}
+
+#[tokio::test]
+async fn shows_the_newest_posts_of_a_city_and_drops_deleted_ones() {
+    let shared = loaded(Vec::new());
+    let (router, place) = app(shared.clone());
+    let now = now_ms();
+    let post = |key: &str, age_ms: i64, text: &str| {
+        Row::Post(Post {
+            place_id: place.clone(),
+            author_key: "author-fingerprint".into(),
+            post_key: key.into(),
+            time_ms: now - age_ms,
+            matched_by: "text".into(),
+            text: text.into(),
+            languages: vec!["en".into()],
+        })
+    };
+    let put = |row| Change::Put(row);
+    shared.write().unwrap().apply(
+        vec![
+            put(post("a", 60_000, "older, ask @bo.bsky.social")),
+            put(post("b", 1_000, "newer")),
+            put(post("c", 2_000, "porn")),
+            put(post("d", 7 * HOUR_MS, "too old")),
+            put(post("e", 3_000, "to be deleted")),
+            Change::Delete(post("e", 3_000, "to be deleted")),
+        ],
+        now,
+    );
+    let (status, _, body) = get(&router, &format!("/api/cities/{place}/posts")).await;
+    assert_eq!(status, 200);
+    let texts: Vec<&str> = body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts, ["newer", "older, ask @…"]);
+    assert!(!body.to_string().contains("fingerprint"));
+
+    let many = (0..80)
+        .map(|i| put(post(&format!("n{i}"), i, "hello")))
+        .collect();
+    shared.write().unwrap().apply(many, now);
+    let (_, _, body) = get(&router, &format!("/api/cities/{place}/posts")).await;
+    assert_eq!(body["data"].as_array().unwrap().len(), 50);
 }

@@ -2,7 +2,7 @@
 
 use crate::follow::{Shared, now_ms};
 use crate::guard::{Guard, guard};
-use crate::view::{Activity, Alert, HOUR_MS, Observation, View};
+use crate::view::{Activity, Alert, HOUR_MS, Observation, Post, View};
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::from_fn_with_state;
@@ -29,6 +29,7 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
     Router::new()
         .route("/api/cities", get(cities))
         .route("/api/cities/{id}", get(city))
+        .route("/api/cities/{id}/posts", get(posts))
         .route("/api/openapi.json", get(openapi))
         .route("/api/{*rest}", get(|| async { Refusal::NoSuchRoute }))
         .fallback_service(ServeDir::new(static_dir))
@@ -46,7 +47,7 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         (url = "https://api.cognitivebridge.ai/dashboard", description = "Public"),
         (url = "http://127.0.0.1:8000", description = "Local")
     ),
-    paths(cities, city)
+    paths(cities, city, posts)
 )]
 pub(crate) struct ApiDoc;
 
@@ -228,4 +229,25 @@ async fn cities(State(app): State<App>) -> Result<Response, Refusal> {
 async fn city(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
     let place = known(&app, &id)?;
     answer(&app, |view| city_of(view, place))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/cities/{id}/posts",
+    summary = "The newest posts about one city, newest first, without author or link",
+    params(("id" = String, Path, description = "A city id from `/api/cities`")),
+    responses(
+        (status = 200, description = "OK", body = Body<Vec<Post>>),
+        (status = 404, description = "Unknown city"),
+        (status = 503, description = "Still loading the tables, or too many requests at once"),
+    )
+)]
+async fn posts(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
+    let place = known(&app, &id)?.id.as_str().to_string();
+    answer(&app, |view| {
+        view.posts(&place, now_ms())
+            .into_iter()
+            .cloned()
+            .collect::<Vec<Post>>()
+    })
 }

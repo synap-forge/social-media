@@ -27,3 +27,5 @@ export interface City {
 }
 
 export interface Envelope<T> { stale: boolean; data: T }
+
+export interface Post { time_ms: number; matched_by: string; text: string; languages: string[] }

@@ -2,13 +2,15 @@
 //! change log from there (`docs/spikes/fluss-read.md`). Point lookups are not used (#376).
 
 use crate::follow::{Changes, Feed, FeedError, now_ms};
-use crate::view::{Activity, Alert, Change, Observation, Row, TableKind};
+use crate::posts;
+use crate::view::{Activity, Alert, Change, Observation, Post, Row, TableKind};
 use fluss::client::{FlussConnection, LogScanner};
 use fluss::config::Config;
 use fluss::metadata::{TableBucket, TablePath};
 use fluss::record::ChangeType;
-use fluss::row::{ColumnarRow, DataGetters};
+use fluss::row::{ColumnarRow, DataGetters, InternalArray};
 use fluss::rpc::message::OffsetSpec;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::OnceCell;
@@ -63,6 +65,20 @@ impl Feed for FlussFeed {
             let buckets: Vec<i32> = (0..info.get_num_buckets()).collect();
             let row_type = Arc::new(info.get_row_type().clone());
 
+            if kind == TableKind::Posts {
+                // Far too big to scan, and only the last hours are shown: its change log is replayed from there.
+                let admin = connection.get_admin()?;
+                let from = OffsetSpec::Timestamp(now_ms() - posts::KEEP_MS);
+                let from = admin.list_offsets(&path, &buckets, from).await?;
+                let to = admin
+                    .list_offsets(&path, &buckets, OffsetSpec::Latest)
+                    .await?;
+                let scanner = table.new_scan().create_log_scanner()?;
+                scanner.subscribe_buckets(&from).await?;
+                let rows = replay(&scanner, &from, &to).await?;
+                return Ok::<_, FeedError>((rows, scanner, buckets));
+            }
+
             // Noted before the scan: changes made during it are applied twice, which does no harm.
             let offsets = connection
                 .get_admin()?
@@ -106,6 +122,53 @@ impl Feed for FlussFeed {
             },
         ))
     }
+}
+
+/// The posts that exist at the end of the replayed part of the change log.
+async fn replay(
+    scanner: &LogScanner,
+    from: &HashMap<i32, i64>,
+    to: &HashMap<i32, i64>,
+) -> Result<Vec<Row>, FeedError> {
+    let mut behind: HashMap<i32, i64> = to
+        .iter()
+        .filter(|&(bucket, &end)| {
+            from.get(bucket)
+                .is_some_and(|&start| start >= 0 && start < end)
+        })
+        .map(|(&bucket, &end)| (bucket, end))
+        .collect();
+    let mut rows = HashMap::new();
+    while !behind.is_empty() {
+        let polled = scanner.poll(Duration::from_secs(1)).await?;
+        for (bucket, records) in polled.into_records_by_buckets() {
+            for record in records {
+                if behind
+                    .get(&bucket.bucket_id())
+                    .is_some_and(|&end| record.offset() >= end - 1)
+                {
+                    behind.remove(&bucket.bucket_id());
+                }
+                if matches!(record.change_type(), ChangeType::UpdateBefore) {
+                    continue;
+                }
+                let Row::Post(post) = decode(TableKind::Posts, record.row())? else {
+                    continue;
+                };
+                let key = (
+                    post.place_id.clone(),
+                    post.author_key.clone(),
+                    post.post_key.clone(),
+                );
+                if matches!(record.change_type(), ChangeType::Delete) {
+                    rows.remove(&key);
+                } else {
+                    rows.insert(key, Row::Post(post));
+                }
+            }
+        }
+    }
+    Ok(rows.into_values().collect())
 }
 
 pub struct FlussChanges {
@@ -189,6 +252,16 @@ fn columns(kind: TableKind) -> &'static [&'static str] {
             "alert_count",
             "quake_count",
         ],
+        TableKind::Posts => &[
+            "author_key",
+            "post_key",
+            "place_id",
+            "event_time",
+            "matched_by",
+            "text",
+            "langs",
+            "hashtags",
+        ],
     }
 }
 
@@ -237,6 +310,20 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
         })
     };
 
+    let strings = |name: &str| -> Result<Vec<String>, FeedError> {
+        if r.is_null_at(at(name))? {
+            return Ok(Vec::new());
+        }
+        let array = r.get_array(at(name))?;
+        let mut found = Vec::new();
+        for i in 0..array.size() {
+            if !array.is_null_at(i)? {
+                found.push(array.get_string(i)?.to_string());
+            }
+        }
+        Ok(found)
+    };
+
     Ok(match kind {
         TableKind::Observations => Row::Observation(Observation {
             place_id: text("place_id")?,
@@ -273,6 +360,15 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
             weather_code: optional!("weather_code", get_int),
             alerts: optional!("alert_count", get_int),
             quakes: optional!("quake_count", get_int),
+        }),
+        TableKind::Posts => Row::Post(Post {
+            place_id: text("place_id")?,
+            author_key: text("author_key")?,
+            post_key: text("post_key")?,
+            time_ms: time("event_time")?,
+            matched_by: text("matched_by")?,
+            text: text("text")?,
+            languages: strings("langs")?,
         }),
     })
 }

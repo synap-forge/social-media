@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Chart from "./Chart";
+import Posts from "./Posts";
 import { HOUR_MS, indexes, series, topTerms } from "../lib/derive";
 import { useLive } from "../lib/api";
 import type { City, Terms, Window } from "../lib/types";
@@ -124,6 +125,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
           series: [{ name: "Posts", type: "bar", data: minutely.map((p) => p.posts), itemStyle: { color: theme.posts, borderRadius: [4, 4, 0, 0] } }] }} />
       </section>
 
+      <Posts id={id} />
       <TermCard title="Words people use" rows={city.hours} pick={(r) => r.words} hours={hours} now={now} theme={theme} />
       <TermCard title="Hashtags" rows={city.hours} pick={(r) => r.hashtags} hours={hours} now={now} theme={theme} />
       <TermCard title="Languages (authors, counted hourly)" rows={city.hours} pick={(r) => r.languages} hours={hours} now={now} theme={theme} />

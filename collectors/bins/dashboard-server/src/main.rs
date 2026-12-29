@@ -9,6 +9,7 @@ mod api;
 mod fluss;
 mod follow;
 mod guard;
+mod posts;
 mod view;
 
 #[cfg(test)]
