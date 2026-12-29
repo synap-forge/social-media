@@ -3,7 +3,7 @@ import * as echarts from "echarts";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import countries from "world-atlas/countries-110m.json";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Chart from "./Chart";
 import type { CityDot } from "../lib/types";
 import type { Theme } from "../lib/theme";
@@ -33,6 +33,12 @@ export default function WorldMap({ cities, metric, theme, selected, onSelect }: 
   cities: CityDot[]; metric: Metric; theme: Theme; selected: string | null; onSelect: (id: string) => void;
 }) {
   const [zoomed, setZoomed] = useState(0);
+  const chart = useRef<echarts.ECharts | null>(null);
+  // Zooms about the middle of the map, within the same limits as the wheel and pinching.
+  const zoom = (factor: number) => {
+    const c = chart.current;
+    c?.dispatchAction({ type: "geoRoam", componentType: "geo", zoom: factor, originX: c.getWidth() / 2, originY: c.getHeight() / 2 });
+  };
   const option = useMemo(() => {
     const temperature = metric === "temperature_c";
     const value = (c: CityDot) => c[metric];
@@ -66,7 +72,11 @@ export default function WorldMap({ cities, metric, theme, selected, onSelect }: 
   }, [cities, metric, theme, selected, zoomed]);
   return (
     <div className="map">
-      <Chart option={option} height="100%" label={`World map of ${METRICS[metric].toLowerCase()} by city`} onClick={(p) => p.data?.city && onSelect(p.data.city.id)} />
+      <Chart handle={chart} option={option} height="100%" label={`World map of ${METRICS[metric].toLowerCase()} by city`} onClick={(p) => p.data?.city && onSelect(p.data.city.id)} />
+      <div className="zoom" role="group" aria-label="Zoom">
+        <button onClick={() => zoom(1.6)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button onClick={() => zoom(1 / 1.6)} aria-label="Zoom out" title="Zoom out">−</button>
+      </div>
       <button className="reset" onClick={() => setZoomed((n) => n + 1)}>Reset view</button>
     </div>
   );
