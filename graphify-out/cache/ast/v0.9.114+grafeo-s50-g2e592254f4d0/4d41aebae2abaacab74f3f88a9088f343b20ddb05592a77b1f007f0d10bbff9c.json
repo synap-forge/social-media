@@ -1,1 +1,0 @@
-{"nodes": [{"id": "$graphify-root$_flink_jobs_city_summary_city_summary_sql", "label": "city-summary.sql", "file_type": "code", "source_file": "flink-jobs/city-summary/city-summary.sql", "source_location": null}], "edges": []}
