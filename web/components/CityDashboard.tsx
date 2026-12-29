@@ -62,6 +62,7 @@ function TermCard({ title, rows, pick, hours, now, theme }: { title: string; row
 export default function CityDashboard({ id, theme, onClose }: { id: string; theme: Theme; onClose: () => void }) {
   const live = useLive<City>(`/api/cities/${encodeURIComponent(id)}`);
   const [hours, setHours] = useState(24);
+  const [reading, setReading] = useState(false);
   const city = live.data;
   const now = live.at;
   const view = useMemo(() => city && {
@@ -92,6 +93,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
       <div className="range" role="group" aria-label="Time range">
         {RANGES.map((h) => <button key={h} aria-pressed={h === hours} onClick={() => setHours(h)}>{h} h</button>)}
         <span>times in UTC</span>
+        <button className="open-posts" aria-haspopup="dialog" onClick={() => setReading(true)}>Posts</button>
       </div>
 
       <div className="gauges">
@@ -125,7 +127,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
           series: [{ name: "Posts", type: "bar", data: minutely.map((p) => p.posts), itemStyle: { color: theme.posts, borderRadius: [4, 4, 0, 0] } }] }} />
       </section>
 
-      <Posts id={id} />
+      {reading && <Posts id={id} name={city.name} onClose={() => setReading(false)} />}
       <TermCard title="Words people use" rows={city.hours} pick={(r) => r.words} hours={hours} now={now} theme={theme} />
       <TermCard title="Hashtags" rows={city.hours} pick={(r) => r.hashtags} hours={hours} now={now} theme={theme} />
       <TermCard title="Languages (authors, counted hourly)" rows={city.hours} pick={(r) => r.languages} hours={hours} now={now} theme={theme} />

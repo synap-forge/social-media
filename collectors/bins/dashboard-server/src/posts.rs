@@ -100,6 +100,8 @@ mod tests {
     #[test]
     fn leaves_out_blocked_and_spam_posts() {
         assert!(shown("free PORN here").is_none());
+        assert!(shown("NOW IN TOWN #tgirllover #Shemale").is_none());
+        assert!(shown("a talk on #transgender rights").is_some());
         assert!(shown("東京でセ ックス").is_none());
         assert!(shown("#a #b #c #d #e #f #g #h #i").is_none());
         // A blocked word inside another word does not count.
