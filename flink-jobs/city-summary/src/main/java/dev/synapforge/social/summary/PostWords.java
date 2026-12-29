@@ -48,7 +48,8 @@ public class PostWords extends ScalarFunction {
 
     /** A blocked word anywhere in a hashtag counts, so joining words does not get round the list. */
     private static boolean blocked(String word) {
-        return BLOCKED.contains(word) || BLOCKED.stream().anyMatch(b -> b.length() > 3 && word.contains(b));
+        return BLOCKED.contains(word)
+                || BLOCKED.stream().anyMatch(b -> (b.length() > 3 || b.codePointAt(0) > 0x2E7F) && word.contains(b));
     }
 
     private static boolean spaced(String word) {

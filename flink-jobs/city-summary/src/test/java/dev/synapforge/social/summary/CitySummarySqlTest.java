@@ -128,5 +128,7 @@ class CitySummarySqlTest {
         var words = new PostWords();
         assertArrayEquals(new String[] {"snow", "trains"}, words.eval("The snow and the TRAINS, snow! 東京 porn"));
         assertArrayEquals(new String[] {"snow"}, words.eval(new String[] {"Snow", "snow", "PornHub"}));
+        assertArrayEquals(new String[] {"서울"}, words.eval(new String[] {"서울", "섹블", "東京メンズエステ", "メンエス"}));
+        assertArrayEquals(new String[0], words.eval("same"));
     }
 }
