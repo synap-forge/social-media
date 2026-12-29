@@ -1,8 +1,8 @@
 //! Reads the result tables from Fluss: note where each bucket's change log ends, scan the current rows, then follow the
 //! change log from there (`docs/spikes/fluss-read.md`). Point lookups are not used (#376).
 
-use crate::follow::{Changes, Feed, FeedError};
-use crate::view::{Alert, Change, GapRow, Observation, Quake, Row, TableKind};
+use crate::follow::{Changes, Feed, FeedError, now_ms};
+use crate::view::{Activity, Alert, Change, Observation, Row, TableKind};
 use fluss::client::{FlussConnection, LogScanner};
 use fluss::config::Config;
 use fluss::metadata::{TableBucket, TablePath};
@@ -79,7 +79,12 @@ impl Feed for FlussFeed {
                     let batch = Arc::new(scanned.batch().clone());
                     for index in 0..batch.num_rows() {
                         let row = ColumnarRow::new(batch.clone(), row_type.clone(), index, None)?;
-                        rows.push(decode(kind, &row)?);
+                        let row = decode(kind, &row)?;
+                        // The table holds a week of minutes; most of it is never shown.
+                        if matches!(&row, Row::Activity(a) if !a.is_recent(now_ms())) {
+                            continue;
+                        }
+                        rows.push(row);
                     }
                 }
             }
@@ -139,20 +144,6 @@ impl Changes for FlussChanges {
 /// Column positions follow `schemas/fluss/pk/*.sql`; the test below checks them against those files.
 fn columns(kind: TableKind) -> &'static [&'static str] {
     match kind {
-        TableKind::Gap => &[
-            "place_id",
-            "topic",
-            "hour_start",
-            "posts",
-            "zscore",
-            "chatter_level",
-            "alert_severity",
-            "measured_severity",
-            "gap",
-            "verdict",
-            "lead_hours",
-            "correlation",
-        ],
         TableKind::Observations => &[
             "place_id",
             "observed_at",
@@ -181,18 +172,22 @@ fn columns(kind: TableKind) -> &'static [&'static str] {
             "expires",
             "is_active",
         ],
-        TableKind::Quakes => &[
-            "quake_id",
-            "event_time",
-            "updated_time",
-            "ingest_time",
-            "magnitude",
-            "magnitude_type",
-            "depth_km",
-            "latitude",
-            "longitude",
+        TableKind::Activity => &[
             "place_id",
-            "distance_km",
+            "window_start",
+            "window_minutes",
+            "post_count",
+            "hashtag_matches",
+            "author_count",
+            "lang_counts",
+            "top_hashtags",
+            "top_words",
+            "temperature_c",
+            "precipitation_mm",
+            "wind_speed_kmh",
+            "weather_code",
+            "alert_count",
+            "quake_count",
         ],
     }
 }
@@ -234,20 +229,15 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
         })
     };
 
+    // The job writes these as JSON objects of term to count.
+    let counts = |name: &str| -> Result<std::collections::BTreeMap<String, i64>, FeedError> {
+        Ok(match optional_text(name)? {
+            Some(json) => serde_json::from_str(&json)?,
+            None => Default::default(),
+        })
+    };
+
     Ok(match kind {
-        TableKind::Gap => Row::Gap(GapRow {
-            place_id: text("place_id")?,
-            topic: text("topic")?,
-            hour_ms: time("hour_start")?,
-            posts: r.get_long(at("posts"))?,
-            zscore: optional!("zscore", get_double),
-            chatter_level: optional!("chatter_level", get_int),
-            alert_severity: r.get_int(at("alert_severity"))?,
-            measured_severity: r.get_int(at("measured_severity"))?,
-            gap: optional!("gap", get_int),
-            verdict: text("verdict")?,
-            lead_hours: optional!("lead_hours", get_int),
-        }),
         TableKind::Observations => Row::Observation(Observation {
             place_id: text("place_id")?,
             observed_at_ms: time("observed_at")?,
@@ -267,15 +257,22 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
             expires_ms: optional_time("expires")?,
             is_active: r.get_boolean(at("is_active"))?,
         }),
-        TableKind::Quakes => Row::Quake(Quake {
-            quake_id: text("quake_id")?,
-            event_time_ms: time("event_time")?,
-            magnitude: optional!("magnitude", get_double),
-            depth_km: optional!("depth_km", get_double),
-            latitude: r.get_double(at("latitude"))?,
-            longitude: r.get_double(at("longitude"))?,
-            place_id: optional_text("place_id")?,
-            distance_km: optional!("distance_km", get_double),
+        TableKind::Activity => Row::Activity(Activity {
+            place_id: text("place_id")?,
+            start_ms: time("window_start")?,
+            minutes: r.get_int(at("window_minutes"))?,
+            posts: optional!("post_count", get_long),
+            authors: optional!("author_count", get_long),
+            hashtag_matches: optional!("hashtag_matches", get_long),
+            languages: counts("lang_counts")?,
+            hashtags: counts("top_hashtags")?,
+            words: counts("top_words")?,
+            temperature_c: optional!("temperature_c", get_double),
+            precipitation_mm: optional!("precipitation_mm", get_double),
+            wind_speed_kmh: optional!("wind_speed_kmh", get_double),
+            weather_code: optional!("weather_code", get_int),
+            alerts: optional!("alert_count", get_int),
+            quakes: optional!("quake_count", get_int),
         }),
     })
 }

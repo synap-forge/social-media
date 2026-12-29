@@ -65,10 +65,10 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     rt.stats.attach_metrics(move || {
         let view = metrics_view.read().unwrap();
         let age = view
-            .latest_hour()
-            .map_or(-1, |hour| (follow::now_ms() - hour) / 1000);
+            .latest_post_window()
+            .map_or(-1, |start| (follow::now_ms() - start) / 1000);
         format!(
-            "{}# TYPE dashboard_data_stale gauge\ndashboard_data_stale {}\n# TYPE dashboard_latest_hour_age_seconds gauge\ndashboard_latest_hour_age_seconds {age}\n",
+            "{}# TYPE dashboard_data_stale gauge\ndashboard_data_stale {}\n# TYPE dashboard_latest_post_window_age_seconds gauge\ndashboard_latest_post_window_age_seconds {age}\n",
             metrics_limits.render(),
             u8::from(view.stale())
         )

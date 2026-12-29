@@ -1,45 +1,30 @@
 //! The in-memory copy of the result tables that every request is answered from.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub const HOUR_MS: i64 = 3_600_000;
 /// How much history the page shows.
 pub const KEEP_HOURS: i64 = 48;
+/// How long the one-minute rows of City voices are kept.
+pub const KEEP_MINUTES: i64 = 120;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TableKind {
-    Gap,
     Observations,
     Alerts,
-    Quakes,
+    Activity,
 }
 
 impl TableKind {
-    pub const ALL: [TableKind; 4] = [Self::Gap, Self::Observations, Self::Alerts, Self::Quakes];
+    pub const ALL: [TableKind; 3] = [Self::Observations, Self::Alerts, Self::Activity];
 
     pub fn table(self) -> &'static str {
         match self {
-            Self::Gap => "gap_scores",
             Self::Observations => "observations_latest",
             Self::Alerts => "alerts_latest",
-            Self::Quakes => "quakes_latest",
+            Self::Activity => "city_activity",
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct GapRow {
-    pub place_id: String,
-    pub topic: String,
-    pub hour_ms: i64,
-    pub posts: i64,
-    pub zscore: Option<f64>,
-    pub chatter_level: Option<i32>,
-    pub alert_severity: i32,
-    pub measured_severity: i32,
-    pub gap: Option<i32>,
-    pub verdict: String,
-    pub lead_hours: Option<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
@@ -76,24 +61,48 @@ impl Alert {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize, utoipa::ToSchema)]
-pub struct Quake {
-    pub quake_id: String,
-    pub event_time_ms: i64,
-    pub magnitude: Option<f64>,
-    pub depth_km: Option<f64>,
-    pub latitude: f64,
-    pub longitude: f64,
-    pub place_id: Option<String>,
-    pub distance_km: Option<f64>,
+/// What was said about one city in one window, with its weather (`city_activity`). Counts only, never a post.
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, utoipa::ToSchema)]
+pub struct Activity {
+    #[serde(skip)]
+    pub place_id: String,
+    pub start_ms: i64,
+    #[serde(skip)]
+    pub minutes: i32,
+    /// `null` in an hour that has weather but no post; the same for the other counts.
+    pub posts: Option<i64>,
+    pub authors: Option<i64>,
+    pub hashtag_matches: Option<i64>,
+    /// Term to count. Languages count authors; hashtags and words need at least three of them.
+    pub languages: BTreeMap<String, i64>,
+    pub hashtags: BTreeMap<String, i64>,
+    pub words: BTreeMap<String, i64>,
+    pub temperature_c: Option<f64>,
+    pub precipitation_mm: Option<f64>,
+    pub wind_speed_kmh: Option<f64>,
+    pub weather_code: Option<i32>,
+    /// Official alerts issued in the window.
+    pub alerts: Option<i32>,
+    pub quakes: Option<i32>,
+}
+
+impl Activity {
+    /// Whether the page still shows a window that starts at this time.
+    pub fn is_recent(&self, now_ms: i64) -> bool {
+        let keep = if self.minutes == 1 {
+            KEEP_MINUTES * 60_000
+        } else {
+            KEEP_HOURS * HOUR_MS
+        };
+        self.start_ms >= now_ms - keep
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Row {
-    Gap(GapRow),
     Observation(Observation),
     Alert(Alert),
-    Quake(Quake),
+    Activity(Activity),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,10 +113,9 @@ pub enum Change {
 
 #[derive(Debug, Default)]
 pub struct View {
-    gaps: HashMap<(String, String, i64), GapRow>,
     observations: HashMap<String, Observation>,
     alerts: HashMap<(String, String), Alert>,
-    quakes: HashMap<String, Quake>,
+    activity: HashMap<(String, i32, i64), Activity>,
     loaded: HashMap<TableKind, bool>,
 }
 
@@ -115,10 +123,9 @@ impl View {
     /// Replaces everything held for one table with a fresh copy.
     pub fn replace(&mut self, kind: TableKind, rows: Vec<Row>, now_ms: i64) {
         match kind {
-            TableKind::Gap => self.gaps.clear(),
             TableKind::Observations => self.observations.clear(),
             TableKind::Alerts => self.alerts.clear(),
-            TableKind::Quakes => self.quakes.clear(),
+            TableKind::Activity => self.activity.clear(),
         }
         for row in rows {
             self.put(row);
@@ -158,10 +165,6 @@ impl View {
 
     fn put(&mut self, row: Row) {
         match row {
-            Row::Gap(r) => {
-                self.gaps
-                    .insert((r.place_id.clone(), r.topic.clone(), r.hour_ms), r);
-            }
             Row::Observation(r) => {
                 self.observations.insert(r.place_id.clone(), r);
             }
@@ -169,18 +172,15 @@ impl View {
                 self.alerts
                     .insert((r.alert_id.clone(), r.place_id.clone()), r);
             }
-            Row::Quake(r) => {
-                self.quakes.insert(r.quake_id.clone(), r);
+            Row::Activity(r) => {
+                self.activity
+                    .insert((r.place_id.clone(), r.minutes, r.start_ms), r);
             }
         }
     }
 
     fn delete(&mut self, row: &Row) {
         match row {
-            Row::Gap(r) => {
-                self.gaps
-                    .remove(&(r.place_id.clone(), r.topic.clone(), r.hour_ms));
-            }
             Row::Observation(r) => {
                 self.observations.remove(&r.place_id);
             }
@@ -188,30 +188,30 @@ impl View {
                 self.alerts
                     .remove(&(r.alert_id.clone(), r.place_id.clone()));
             }
-            Row::Quake(r) => {
-                self.quakes.remove(&r.quake_id);
+            Row::Activity(r) => {
+                self.activity
+                    .remove(&(r.place_id.clone(), r.minutes, r.start_ms));
             }
         }
     }
 
     /// Drops what the page no longer shows, so memory does not grow with the tables.
     fn trim(&mut self, now_ms: i64) {
-        if let Some(latest) = self.latest_hour() {
-            let oldest = latest - (KEEP_HOURS - 1) * HOUR_MS;
-            self.gaps.retain(|_, r| r.hour_ms >= oldest);
-        }
         self.alerts.retain(|_, a| a.active_at(now_ms));
-        let oldest = now_ms - KEEP_HOURS * HOUR_MS;
-        self.quakes.retain(|_, q| q.event_time_ms >= oldest);
+        self.activity.retain(|_, a| a.is_recent(now_ms));
     }
 
-    /// The newest scored hour.
-    pub fn latest_hour(&self) -> Option<i64> {
-        self.gaps.values().map(|r| r.hour_ms).max()
+    /// The recent windows of every city, in no order.
+    pub fn activity(&self) -> impl Iterator<Item = &Activity> {
+        self.activity.values()
     }
 
-    pub fn gaps(&self) -> impl Iterator<Item = &GapRow> {
-        self.gaps.values()
+    /// The start of the newest window that has posts.
+    pub fn latest_post_window(&self) -> Option<i64> {
+        self.activity()
+            .filter(|a| a.posts.is_some())
+            .map(|a| a.start_ms)
+            .max()
     }
 
     pub fn observation(&self, place_id: &str) -> Option<&Observation> {
@@ -225,18 +225,6 @@ impl View {
             .filter(|a| a.place_id == place_id && a.active_at(now_ms))
             .collect();
         found.sort_by(|a, b| (&a.event, &a.alert_id).cmp(&(&b.event, &b.alert_id)));
-        found
-    }
-
-    /// Newest first.
-    pub fn quakes(&self, now_ms: i64) -> Vec<&Quake> {
-        let oldest = now_ms - KEEP_HOURS * HOUR_MS;
-        let mut found: Vec<&Quake> = self
-            .quakes
-            .values()
-            .filter(|q| q.event_time_ms >= oldest)
-            .collect();
-        found.sort_by(|a, b| (b.event_time_ms, &b.quake_id).cmp(&(a.event_time_ms, &a.quake_id)));
         found
     }
 }
