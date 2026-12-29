@@ -18,7 +18,7 @@ export default function CategoryPosts({ category, onClose }: { category: string;
     const stop = new AbortController();
     (async () => {
       try {
-        const response = await fetch(`/api/categories/${encodeURIComponent(category)}/posts/${pages - 1}`, { signal: stop.signal });
+        const response = await fetch(`/api/categories/${encodeURIComponent(category)}/posts/${pages - 1}`, { cache: "no-store", signal: stop.signal });
         if (!response.ok) throw new Error(`server answered ${response.status}`);
         const { data } = (await response.json()) as Envelope<CategoryPage>;
         setTotal(data.total);

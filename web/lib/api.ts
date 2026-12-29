@@ -16,7 +16,8 @@ export function useLive<T>(path: string | null): Live<T> {
     const ask = async () => {
       if (!document.hidden) {
         try {
-          const response = await fetch(path, { signal: AbortSignal.timeout(10_000) });
+          // The browser keeps no copy of its own: every few seconds it asks again, and means it.
+          const response = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
           if (!response.ok) throw new Error(`server answered ${response.status}`);
           const body = (await response.json()) as Envelope<T>;
           if (!done) setState({ path, data: body.data, stale: body.stale, error: null, at: Date.now() });

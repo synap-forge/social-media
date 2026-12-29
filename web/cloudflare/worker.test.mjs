@@ -50,3 +50,11 @@ test("keeps the path of the server's address", async (t) => {
   }
   assert.deepEqual([...new Set(seen.map((s) => s.url))], ["https://api.example/dashboard/api/world"]);
 });
+
+test("sets how long an answer is kept, whatever Cloudflare made of the server's header", async (t) => {
+  let status = 200;
+  upstream(t, () => Response.json([], { status, headers: { "cache-control": "public, max-age=14400" } }));
+  assert.equal((await ask("/api/world")).headers.get("cache-control"), "public, max-age=5");
+  status = 404;
+  assert.equal((await ask("/api/world")).headers.get("cache-control"), "no-store");
+});

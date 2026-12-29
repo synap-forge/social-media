@@ -34,10 +34,12 @@ export default {
     }
 
     const headers = new Headers({ "x-content-type-options": "nosniff" });
-    for (const name of ["content-type", "cache-control", "etag"]) {
+    for (const name of ["content-type", "etag"]) {
       const value = answer.headers.get(name);
       if (value) headers.set(name, value);
     }
+    // Set here and not copied: Cloudflare rewrites the server's header to the zone's browser cache time (hours).
+    headers.set("cache-control", answer.ok ? `public, max-age=${CACHE_SECONDS}` : "no-store");
     return new Response(answer.body, { status: answer.status, headers });
   },
 };
