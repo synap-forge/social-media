@@ -59,6 +59,22 @@ function TermCard({ title, rows, pick, hours, now, theme }: { title: string; row
   );
 }
 
+/** What the posts are about, by the model's labels; doubtful ones are only counted. */
+function CategoryCard({ rows, hours, now, theme }: { rows: Window[]; hours: number; now: number; theme: Theme }) {
+  const all = topTerms(rows, (r) => r.categories ?? {}, hours, now, 30);
+  const unclear = all.find(([t]) => t === "unclear")?.[1] ?? 0;
+  const terms = all.filter(([t]) => t !== "unclear");
+  const total = unclear + terms.reduce((n, [, count]) => n + count, 0);
+  return (
+    <section className="card">
+      <h3>What posts are about</h3>
+      {terms.length ? <Chart option={bars(theme, terms, theme.posts)} height={Math.max(80, terms.length * 24)} label="Posts per category" />
+        : <p className="empty">No categories yet in this range.</p>}
+      {total > 0 && <p className="empty note">Labelled automatically and not always right. {unclear} of {total} posts had no clear category.</p>}
+    </section>
+  );
+}
+
 export default function CityDashboard({ id, theme, onClose }: { id: string; theme: Theme; onClose: () => void }) {
   const live = useLive<City>(`/api/cities/${encodeURIComponent(id)}`);
   const [hours, setHours] = useState(24);
@@ -131,6 +147,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
       </section>
 
       {reading && <Posts id={id} name={city.name} {...listed} onClose={() => setReading(false)} />}
+      <CategoryCard rows={city.hours} hours={hours} now={now} theme={theme} />
       <TermCard title="Words people use" rows={city.hours} pick={(r) => r.words} hours={hours} now={now} theme={theme} />
       <TermCard title="Hashtags" rows={city.hours} pick={(r) => r.hashtags} hours={hours} now={now} theme={theme} />
       <TermCard title="Languages (authors, counted hourly)" rows={city.hours} pick={(r) => r.languages} hours={hours} now={now} theme={theme} />

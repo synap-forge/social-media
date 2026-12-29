@@ -5,7 +5,7 @@ import type { Window } from "../lib/types.ts";
 
 const NOW = 1000 * HOUR_MS + 120_000;
 const hour = (back: number, posts: number, words: Record<string, number> = {}): Window => ({
-  start_ms: (1000 - back) * HOUR_MS, posts, authors: Math.ceil(posts / 2), hashtag_matches: 0, languages: {}, hashtags: {}, words,
+  start_ms: (1000 - back) * HOUR_MS, posts, authors: Math.ceil(posts / 2), hashtag_matches: 0, languages: {}, hashtags: {}, words, categories: {},
   temperature_c: 1, precipitation_mm: 0, wind_speed_kmh: 2, weather_code: 0, alerts: null, quakes: null,
 });
 

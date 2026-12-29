@@ -16,7 +16,7 @@ export default function Posts({ id, name, hours, since, counted, onClose }: {
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLowerCase();
   const recent = (live.data ?? []).filter((p) => p.time_ms >= since);
-  const found = recent.filter((p) => p.text.toLowerCase().includes(wanted));
+  const found = recent.filter((p) => p.text.toLowerCase().includes(wanted) || p.category?.includes(wanted));
   return (
     // Escape and a click beside the window close it too.
     <dialog ref={dialog} className="window" aria-label={`Recent posts about ${name}`} onClose={onClose} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
@@ -27,13 +27,13 @@ export default function Posts({ id, name, hours, since, counted, onClose }: {
         </header>
       <p className="empty note">Last {hours} hours, without names or links, filtered automatically. Some may not be about the city. <a href="/privacy#contact">Report or remove a post</a></p>
       {live.data && <p className="empty note">Listing {recent.length} of {Math.max(counted, recent.length)} counted posts. The newest 50 at most; blocked and deleted posts are not listed.</p>}
-      <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search these posts…" aria-label="Search the posts" />
+      <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search text or category…" aria-label="Search the posts" />
       {!live.data && <p className="empty">{live.error ? `Posts are not available: ${live.error}` : "Loading…"}</p>}
       {live.data && !found.length && <p className="empty">{wanted ? "No post matches." : `No posts to list in the last ${hours} hours.`}</p>}
       <ul className="posts">
         {found.map((p) => (
           <li key={`${p.time_ms}-${p.text}`}>
-            <small>{new Date(p.time_ms).toISOString().slice(5, 16).replace("T", " ")}{p.languages.length ? ` · ${p.languages.join(", ")}` : ""} · matched by {p.matched_by}</small>
+            <small>{new Date(p.time_ms).toISOString().slice(5, 16).replace("T", " ")}{p.languages.length ? ` · ${p.languages.join(", ")}` : ""} · matched by {p.matched_by}{p.category && <> · <span className="tag">{p.category}</span></>}</small>
             <p dir="auto" lang={p.languages[0]}>{p.text}</p>
           </li>
         ))}

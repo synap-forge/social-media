@@ -176,13 +176,23 @@ fn without_name(mut activity: Activity, name: &str) -> Activity {
     activity
 }
 
+fn with_categories(
+    mut hours: Vec<Activity>,
+    mut categories: HashMap<i64, BTreeMap<String, i64>>,
+) -> Vec<Activity> {
+    for hour in &mut hours {
+        hour.categories = categories.remove(&hour.start_ms).unwrap_or_default();
+    }
+    hours
+}
+
 fn city_of(view: &View, place: &Place) -> City {
     let mut all: Vec<&Activity> = view
         .activity()
         .filter(|a| a.place_id == place.id.as_str())
         .collect();
     all.sort_by_key(|a| a.start_ms);
-    let of = |minutes: i32| {
+    let of = |minutes: i32| -> Vec<Activity> {
         all.iter()
             .filter(|a| a.minutes == minutes)
             .map(|a| without_name((*a).clone(), &place.name))
@@ -197,7 +207,7 @@ fn city_of(view: &View, place: &Place) -> City {
             .into_iter()
             .cloned()
             .collect(),
-        hours: of(60),
+        hours: with_categories(of(60), view.categories(place.id.as_str())),
         minutes: of(1),
     }
 }
@@ -247,7 +257,10 @@ async fn posts(State(app): State<App>, Path(id): Path<String>) -> Result<Respons
     answer(&app, |view| {
         view.posts(&place, now_ms())
             .into_iter()
-            .cloned()
+            .map(|p| Post {
+                category: view.category(p).map(str::to_string),
+                ..p.clone()
+            })
             .collect::<Vec<Post>>()
     })
 }

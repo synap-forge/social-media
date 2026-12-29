@@ -15,16 +15,18 @@ export default function Privacy() {
       <p>We read the public stream of new Bluesky posts. For each post we keep its text, its hashtags, the languages set on it and its time. We do not keep the author&apos;s handle, account identifier, name or profile, or a link or identifier of the post.</p>
       <p>So that a deletion can be followed, we keep a scrambled fingerprint of the author and of the post, made with a secret key. A fingerprint is still personal data. The text of a post is kept as written, so it can itself contain names, handles or links.</p>
       <p>We use automatic rules to decide which posts are about a city. The rules make mistakes.</p>
+      <p>A model we run ourselves gives each of those posts a topic, such as sport or transport. It reads the text only, and it is often wrong.</p>
 
       <h2>What we show</h2>
       <ul>
         <li>Counts of posts and authors per city, and the languages used.</li>
         <li>Words and hashtags that several authors used.</li>
-        <li>Recent posts about a city, from the last 24 hours, without author or link. We mask handles, links and email addresses and leave out posts with blocked terms. The filter is automatic and can miss things.</li>
+        <li>How many posts were about each topic.</li>
+        <li>Recent posts about a city, from the last 24 hours, without author or link. We mask handles, links and email addresses and leave out posts with blocked terms. A post can carry its topic. The filter is automatic and can miss things.</li>
       </ul>
 
       <h2>How long we keep it, and where</h2>
-      <p>Post text, fingerprints and the city figures are kept for 7 days on our server, hosted on Oracle Cloud. The website is delivered by Cloudflare. We do not sell or share the data.</p>
+      <p>Post text, fingerprints, topics and the city figures are kept for 7 days on our server, hosted on Oracle Cloud. The website is delivered by Cloudflare. We do not sell or share the data.</p>
 
       <h2>Deleted posts and accounts</h2>
       <p>When you delete a post or your account on Bluesky, we remove the stored posts automatically. Figures already counted are not recalculated. If our system misses a deletion, for example during an outage, the post still expires after 7 days, or ask us to remove it.</p>

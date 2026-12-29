@@ -3,7 +3,7 @@
 use crate::api::{App, router};
 use crate::follow::{Changes, Feed, FeedError, Shared, follow, now_ms};
 use crate::guard::Guard;
-use crate::view::{Activity, Alert, Change, HOUR_MS, Post, Row, TableKind, View};
+use crate::view::{Activity, Alert, Change, HOUR_MS, Label, Post, Row, TableKind, View};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
@@ -399,6 +399,7 @@ async fn shows_the_newest_posts_of_a_city_and_drops_deleted_ones() {
             matched_by: "text".into(),
             text: text.into(),
             languages: vec!["en".into()],
+            category: None,
         })
     };
     let put = |row| Change::Put(row);
@@ -430,4 +431,63 @@ async fn shows_the_newest_posts_of_a_city_and_drops_deleted_ones() {
     shared.write().unwrap().apply(many, now);
     let (_, _, body) = get(&router, &format!("/api/cities/{place}/posts")).await;
     assert_eq!(body["data"].as_array().unwrap().len(), 50);
+}
+
+#[tokio::test]
+async fn counts_categories_by_hour_and_tags_only_sure_posts() {
+    let now = now_ms();
+    let hour = now - now.rem_euclid(HOUR_MS);
+    let shared = loaded(Vec::new());
+    let (router, place) = app(shared.clone());
+    let label = |key: &str, category: &str, score: f64| Label {
+        place_id: place.clone(),
+        author_key: "author-fingerprint".into(),
+        post_key: key.into(),
+        time_ms: hour,
+        category: category.into(),
+        score,
+    };
+    let post = Post {
+        place_id: place.clone(),
+        author_key: "author-fingerprint".into(),
+        post_key: "a".into(),
+        time_ms: hour,
+        matched_by: "text".into(),
+        text: "a goal".into(),
+        languages: Vec::new(),
+        category: None,
+    };
+    let unsure = Post {
+        post_key: "b".into(),
+        text: "hmm".into(),
+        ..post.clone()
+    };
+    shared.write().unwrap().apply(
+        vec![
+            Change::Put(window(&place, 60, hour, 2)),
+            Change::Put(Row::Post(post)),
+            Change::Put(Row::Post(unsure)),
+            Change::Put(Row::Label(label("a", "sport", 0.9))),
+            Change::Put(Row::Label(label("b", "politics", 0.2))),
+            Change::Put(Row::Label(label("c", "travel", 0.5))),
+            Change::Delete(Row::Label(label("c", "travel", 0.5))),
+        ],
+        now,
+    );
+
+    let (_, _, body) = get(&router, &format!("/api/cities/{place}")).await;
+    assert_eq!(
+        body["data"]["hours"][0]["categories"],
+        serde_json::json!({"sport": 1, "unclear": 1})
+    );
+    let (_, _, body) = get(&router, &format!("/api/cities/{place}/posts")).await;
+    let tags: Vec<(&str, Option<&str>)> = body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["text"].as_str().unwrap(), p["category"].as_str()))
+        .collect();
+    assert!(tags.contains(&("a goal", Some("sport"))));
+    assert!(tags.contains(&("hmm", None)));
+    assert!(!body.to_string().contains("fingerprint"));
 }

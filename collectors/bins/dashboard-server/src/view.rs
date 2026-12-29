@@ -8,6 +8,11 @@ pub const HOUR_MS: i64 = 3_600_000;
 pub const KEEP_HOURS: i64 = 48;
 /// How long the one-minute rows of City voices are kept.
 pub const KEEP_MINUTES: i64 = 120;
+/// A category below this score is counted as unclear: from it up the model was right for 80 of 100 test posts,
+/// and 63 of 100 posts reach it (#424).
+pub const SURE: f64 = 0.5;
+/// What a post without a sure category counts as.
+pub const UNCLEAR: &str = "unclear";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TableKind {
@@ -15,14 +20,16 @@ pub enum TableKind {
     Alerts,
     Activity,
     Posts,
+    Labels,
 }
 
 impl TableKind {
-    pub const ALL: [TableKind; 4] = [
+    pub const ALL: [TableKind; 5] = [
         Self::Observations,
         Self::Alerts,
         Self::Activity,
         Self::Posts,
+        Self::Labels,
     ];
 
     pub fn table(self) -> &'static str {
@@ -31,6 +38,7 @@ impl TableKind {
             Self::Alerts => "alerts_latest",
             Self::Activity => "city_activity",
             Self::Posts => "city_posts",
+            Self::Labels => "post_labels",
         }
     }
 }
@@ -81,6 +89,8 @@ pub struct Activity {
     pub posts: Option<i64>,
     pub authors: Option<i64>,
     pub hashtag_matches: Option<i64>,
+    /// Category to number of posts, `unclear` for the doubtful ones. Hours only.
+    pub categories: BTreeMap<String, i64>,
     /// Term to count. Languages count authors; hashtags and words need at least three of them.
     pub languages: BTreeMap<String, i64>,
     pub hashtags: BTreeMap<String, i64>,
@@ -120,6 +130,30 @@ pub struct Post {
     pub matched_by: String,
     pub text: String,
     pub languages: Vec<String>,
+    /// What the post is about, `null` while unlabelled or doubtful.
+    pub category: Option<String>,
+}
+
+/// The category of one city post (`post_labels`). The fingerprints join it to the post and are never sent out.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Label {
+    pub place_id: String,
+    pub author_key: String,
+    pub post_key: String,
+    pub time_ms: i64,
+    pub category: String,
+    pub score: f64,
+}
+
+impl Label {
+    /// The category, unless the model was too unsure of it.
+    pub fn sure(&self) -> Option<&str> {
+        (self.score >= SURE).then_some(self.category.as_str())
+    }
+
+    fn is_recent(&self, now_ms: i64) -> bool {
+        self.time_ms >= now_ms - KEEP_HOURS * HOUR_MS
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +162,7 @@ pub enum Row {
     Alert(Alert),
     Activity(Activity),
     Post(Post),
+    Label(Label),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -143,6 +178,8 @@ pub struct View {
     activity: HashMap<(String, i32, i64), Activity>,
     /// Newest first, per city.
     posts: HashMap<String, Vec<Post>>,
+    /// Per city, by author and post.
+    labels: HashMap<String, HashMap<(String, String), Label>>,
     loaded: HashMap<TableKind, bool>,
 }
 
@@ -154,6 +191,7 @@ impl View {
             TableKind::Alerts => self.alerts.clear(),
             TableKind::Activity => self.activity.clear(),
             TableKind::Posts => self.posts.clear(),
+            TableKind::Labels => self.labels.clear(),
         }
         for row in rows {
             self.put(row);
@@ -205,6 +243,12 @@ impl View {
                     .insert((r.place_id.clone(), r.minutes, r.start_ms), r);
             }
             Row::Post(r) => self.put_post(r),
+            Row::Label(r) => {
+                self.labels
+                    .entry(r.place_id.clone())
+                    .or_default()
+                    .insert((r.author_key.clone(), r.post_key.clone()), r);
+            }
         }
     }
 
@@ -222,6 +266,11 @@ impl View {
                     .remove(&(r.place_id.clone(), r.minutes, r.start_ms));
             }
             Row::Post(r) => self.delete_post(r),
+            Row::Label(r) => {
+                if let Some(city) = self.labels.get_mut(&r.place_id) {
+                    city.remove(&(r.author_key.clone(), r.post_key.clone()));
+                }
+            }
         }
     }
 
@@ -261,6 +310,33 @@ impl View {
         for city in self.posts.values_mut() {
             city.retain(|p| p.time_ms >= now_ms - posts::KEEP_MS);
         }
+        for city in self.labels.values_mut() {
+            city.retain(|_, l| l.is_recent(now_ms));
+        }
+    }
+
+    /// The sure category of a post, if it has one.
+    pub fn category(&self, post: &Post) -> Option<&str> {
+        self.labels
+            .get(&post.place_id)?
+            .get(&(post.author_key.clone(), post.post_key.clone()))?
+            .sure()
+    }
+
+    /// How many posts of each category a city has, per hour.
+    pub fn categories(&self, place_id: &str) -> HashMap<i64, BTreeMap<String, i64>> {
+        let mut hours: HashMap<i64, BTreeMap<String, i64>> = HashMap::new();
+        for label in self
+            .labels
+            .get(place_id)
+            .into_iter()
+            .flat_map(HashMap::values)
+        {
+            let hour = label.time_ms - label.time_ms.rem_euclid(HOUR_MS);
+            let name = label.sure().unwrap_or(UNCLEAR).to_string();
+            *hours.entry(hour).or_default().entry(name).or_default() += 1;
+        }
+        hours
     }
 
     /// The recent windows of every city, in no order.

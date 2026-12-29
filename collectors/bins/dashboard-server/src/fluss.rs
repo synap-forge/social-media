@@ -3,7 +3,9 @@
 
 use crate::follow::{Changes, Feed, FeedError, now_ms};
 use crate::posts;
-use crate::view::{Activity, Alert, Change, Observation, Post, Row, TableKind};
+use crate::view::{
+    Activity, Alert, Change, HOUR_MS, KEEP_HOURS, Label, Observation, Post, Row, TableKind,
+};
 use fluss::client::{FlussConnection, LogScanner};
 use fluss::config::Config;
 use fluss::metadata::{TableBucket, TablePath};
@@ -65,17 +67,23 @@ impl Feed for FlussFeed {
             let buckets: Vec<i32> = (0..info.get_num_buckets()).collect();
             let row_type = Arc::new(info.get_row_type().clone());
 
-            if kind == TableKind::Posts {
-                // Far too big to scan, and only the last hours are shown: its change log is replayed from there.
+            // These two are far too big to scan, and only the last hours are shown: their change logs are replayed
+            // from there. A label is written after its post, so none in range is missed.
+            let shown = match kind {
+                TableKind::Posts => Some(posts::KEEP_MS),
+                TableKind::Labels => Some(KEEP_HOURS * HOUR_MS),
+                _ => None,
+            };
+            if let Some(shown) = shown {
                 let admin = connection.get_admin()?;
-                let from = OffsetSpec::Timestamp(now_ms() - posts::KEEP_MS);
+                let from = OffsetSpec::Timestamp(now_ms() - shown);
                 let from = admin.list_offsets(&path, &buckets, from).await?;
                 let to = admin
                     .list_offsets(&path, &buckets, OffsetSpec::Latest)
                     .await?;
                 let scanner = table.new_scan().create_log_scanner()?;
                 scanner.subscribe_buckets(&from).await?;
-                let rows = replay(&scanner, &from, &to).await?;
+                let rows = replay(kind, &scanner, &from, &to).await?;
                 return Ok::<_, FeedError>((rows, scanner, buckets));
             }
 
@@ -124,8 +132,9 @@ impl Feed for FlussFeed {
     }
 }
 
-/// The posts that exist at the end of the replayed part of the change log.
+/// The rows that exist at the end of the replayed part of the change log.
 async fn replay(
+    kind: TableKind,
     scanner: &LogScanner,
     from: &HashMap<i32, i64>,
     to: &HashMap<i32, i64>,
@@ -152,18 +161,17 @@ async fn replay(
                 if matches!(record.change_type(), ChangeType::UpdateBefore) {
                     continue;
                 }
-                let Row::Post(post) = decode(TableKind::Posts, record.row())? else {
-                    continue;
+                let row = decode(kind, record.row())?;
+                let key = match &row {
+                    Row::Post(p) => (&p.place_id, &p.author_key, &p.post_key),
+                    Row::Label(l) => (&l.place_id, &l.author_key, &l.post_key),
+                    _ => continue,
                 };
-                let key = (
-                    post.place_id.clone(),
-                    post.author_key.clone(),
-                    post.post_key.clone(),
-                );
+                let key = (key.0.clone(), key.1.clone(), key.2.clone());
                 if matches!(record.change_type(), ChangeType::Delete) {
                     rows.remove(&key);
                 } else {
-                    rows.insert(key, Row::Post(post));
+                    rows.insert(key, row);
                 }
             }
         }
@@ -261,6 +269,14 @@ fn columns(kind: TableKind) -> &'static [&'static str] {
             "text",
             "langs",
             "hashtags",
+        ],
+        TableKind::Labels => &[
+            "author_key",
+            "post_key",
+            "place_id",
+            "event_time",
+            "category",
+            "score",
         ],
     }
 }
@@ -360,6 +376,7 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
             weather_code: optional!("weather_code", get_int),
             alerts: optional!("alert_count", get_int),
             quakes: optional!("quake_count", get_int),
+            categories: Default::default(),
         }),
         TableKind::Posts => Row::Post(Post {
             place_id: text("place_id")?,
@@ -369,6 +386,15 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
             matched_by: text("matched_by")?,
             text: text("text")?,
             languages: strings("langs")?,
+            category: None,
+        }),
+        TableKind::Labels => Row::Label(Label {
+            place_id: text("place_id")?,
+            author_key: text("author_key")?,
+            post_key: text("post_key")?,
+            time_ms: time("event_time")?,
+            category: text("category")?,
+            score: r.get_double(at("score"))?,
         }),
     })
 }

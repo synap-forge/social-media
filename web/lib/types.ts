@@ -10,7 +10,7 @@ export interface CityDot {
 export interface Window {
   start_ms: number;
   posts: number | null; authors: number | null; hashtag_matches: number | null;
-  languages: Terms; hashtags: Terms; words: Terms;
+  languages: Terms; hashtags: Terms; words: Terms; categories: Terms;
   temperature_c: number | null; precipitation_mm: number | null; wind_speed_kmh: number | null;
   weather_code: number | null; alerts: number | null; quakes: number | null;
 }
@@ -28,4 +28,4 @@ export interface City {
 
 export interface Envelope<T> { stale: boolean; data: T }
 
-export interface Post { time_ms: number; matched_by: string; text: string; languages: string[] }
+export interface Post { time_ms: number; matched_by: string; text: string; languages: string[]; category: string | null }
