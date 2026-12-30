@@ -1,7 +1,7 @@
 # Graph Report - social-media  (2026-12-29)
 
 ## Corpus Check
-- 243 files · ~100,401 words
+- 243 files · ~100,493 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 40 file(s) not represented in the graph (top: .cap 16, (none) 12, .toml 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `890d01d6`
+- Built from commit: `bffc1e56`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -724,16 +724,16 @@ Nodes (8): line_of(), LoadError, a_syntax_error_names_the_line(), GOOD, loads_go
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Timestamp` connect `Timestamp` to `alerts-reader/src/source.rs`, `cap.rs`, `quake-poller/src/poller.rs`, `jetstream-reader/src/source.rs`, `weather-poller/src/poller.rs`, `message.rs`, `e2e-replay/src/main.rs`, `pipeline.rs`, `sink.rs`, `open_meteo.rs`, `MsgType`, `super`, `alerts-reader/src/main.rs`, `jetstream-reader/src/main.rs`, `record.rs`, `schema.rs`, `cursor-store/src/lib.rs`, `Record`, `Cursor`, `ShutdownToken`, `fluss_store.rs`, `ddl.rs`, `Job`, `CursorStore`, `handler.rs`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **What connects `CatchUp`, `File`, `Many` to the rest of the system?**
   _116 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `alerts-reader/src/source.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.12333333333333334 - nodes in this community are weakly interconnected._
-- **Why does `Place` connect `Place` to `sync`, `cap.rs`, `weather-poller/src/poller.rs`, `pipeline.rs`, `View`, `places.rs`, `tests/data.rs`, `open_meteo.rs`, `api.rs`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `ConfigReader` connect `ConfigReader` to `quake-poller/src/poller.rs`, `weather-poller/src/poller.rs`, `alerts-reader/src/main.rs`, `jetstream-reader/src/main.rs`, `super`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `Path` be split into smaller, more focused modules?**
   _Cohesion score 0.051360842844600525 - nodes in this community are weakly interconnected._
-- **Why does `Table` connect `Table` to `ddl.rs`, `record.rs`, `sink.rs`?**
+- **Why does `Record` connect `Record` to `ddl.rs`, `quake-poller/src/poller.rs`, `jetstream-reader/src/source.rs`, `weather-poller/src/poller.rs`, `message.rs`, `Timestamp`, `pipeline.rs`, `record.rs`, `handler.rs`, `sink.rs`?**
   _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `app.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.07560975609756097 - nodes in this community are weakly interconnected._
