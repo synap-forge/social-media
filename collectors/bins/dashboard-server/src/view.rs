@@ -1,6 +1,7 @@
 //! The in-memory copy of the result tables that every request is answered from.
 
 use crate::posts;
+use crate::search;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const HOUR_MS: i64 = 3_600_000;
@@ -39,15 +40,17 @@ pub enum TableKind {
     Activity,
     Posts,
     Labels,
+    Vectors,
 }
 
 impl TableKind {
-    pub const ALL: [TableKind; 5] = [
+    pub const ALL: [TableKind; 6] = [
         Self::Observations,
         Self::Alerts,
         Self::Activity,
         Self::Posts,
         Self::Labels,
+        Self::Vectors,
     ];
 
     pub fn table(self) -> &'static str {
@@ -57,6 +60,7 @@ impl TableKind {
             Self::Activity => "city_activity",
             Self::Posts => "city_posts",
             Self::Labels => "post_labels",
+            Self::Vectors => "post_vectors",
         }
     }
 }
@@ -174,6 +178,27 @@ impl Label {
     }
 }
 
+/// The meaning of one city post (`post_vectors`), for search. The fingerprints join it to the post and are never sent out.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Vector {
+    pub place_id: String,
+    pub author_key: String,
+    pub post_key: String,
+    pub time_ms: i64,
+    /// Which model made it; vectors of another model are not kept.
+    pub model: String,
+    pub embedding: Vec<i8>,
+}
+
+impl Vector {
+    /// Search covers the posts the page shows, and nothing older.
+    pub fn is_searchable(&self, now_ms: i64) -> bool {
+        self.model == search::MODEL
+            && self.embedding.len() == search::SIZE
+            && self.time_ms >= now_ms - posts::KEEP_MS
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Row {
     Observation(Observation),
@@ -181,6 +206,7 @@ pub enum Row {
     Activity(Activity),
     Post(Post),
     Label(Label),
+    Vector(Vector),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -198,6 +224,8 @@ pub struct View {
     posts: HashMap<String, Vec<Post>>,
     /// Per city, by author and post.
     labels: HashMap<String, HashMap<(String, String), Label>>,
+    /// Per city, by author and post.
+    vectors: HashMap<String, HashMap<(String, String), Vector>>,
     loaded: HashMap<TableKind, bool>,
 }
 
@@ -210,6 +238,7 @@ impl View {
             TableKind::Activity => self.activity.clear(),
             TableKind::Posts => self.posts.clear(),
             TableKind::Labels => self.labels.clear(),
+            TableKind::Vectors => self.vectors.clear(),
         }
         for row in rows {
             self.put(row);
@@ -238,9 +267,17 @@ impl View {
         }
     }
 
-    /// Every table has been loaded at least once.
+    /// Every table the page needs has been loaded at least once. Search has its own: the page does not wait for it.
     pub fn ready(&self) -> bool {
-        TableKind::ALL.iter().all(|k| self.loaded.contains_key(k))
+        TableKind::ALL
+            .iter()
+            .filter(|&&k| k != TableKind::Vectors)
+            .all(|k| self.loaded.contains_key(k))
+    }
+
+    /// The vectors have been loaded too.
+    pub fn search_ready(&self) -> bool {
+        self.ready() && self.loaded.contains_key(&TableKind::Vectors)
     }
 
     pub fn stale(&self) -> bool {
@@ -267,6 +304,15 @@ impl View {
                     .or_default()
                     .insert((r.author_key.clone(), r.post_key.clone()), r);
             }
+            Row::Vector(r) => {
+                let city = self.vectors.entry(r.place_id.clone()).or_default();
+                let key = (r.author_key.clone(), r.post_key.clone());
+                if r.model == search::MODEL && r.embedding.len() == search::SIZE {
+                    city.insert(key, r);
+                } else {
+                    city.remove(&key);
+                }
+            }
         }
     }
 
@@ -286,6 +332,11 @@ impl View {
             Row::Post(r) => self.delete_post(r),
             Row::Label(r) => {
                 if let Some(city) = self.labels.get_mut(&r.place_id) {
+                    city.remove(&(r.author_key.clone(), r.post_key.clone()));
+                }
+            }
+            Row::Vector(r) => {
+                if let Some(city) = self.vectors.get_mut(&r.place_id) {
                     city.remove(&(r.author_key.clone(), r.post_key.clone()));
                 }
             }
@@ -385,6 +436,60 @@ impl View {
         found
     }
 
+    /// The posts of the last day closest in meaning to a query, closest first, each with the cities it is about, and
+    /// how many posts were compared. A text posted more than once is listed once.
+    pub fn search(
+        &self,
+        query: &[i8],
+        span: Span,
+        now_ms: i64,
+    ) -> (usize, Vec<(&Post, Vec<&str>)>) {
+        type Found<'a> = (f32, &'a Post, Vec<&'a str>);
+        let mut found: HashMap<(&str, &str), Found> = HashMap::new();
+        for post in self.posts.values().flatten() {
+            if post.time_ms < now_ms - posts::KEEP_MS || !span.holds(post.time_ms) {
+                continue;
+            }
+            let key = (post.author_key.clone(), post.post_key.clone());
+            let Some(vector) = self.vectors.get(&post.place_id).and_then(|c| c.get(&key)) else {
+                continue;
+            };
+            found
+                .entry((&post.author_key, &post.post_key))
+                .or_insert_with(|| {
+                    (
+                        search::similarity(query, &vector.embedding),
+                        post,
+                        Vec::new(),
+                    )
+                })
+                .2
+                .push(&post.place_id);
+        }
+        let searched = found.len();
+        let mut ranked: Vec<Found> = found.into_values().collect();
+        ranked.sort_by(|(score_a, a, _), (score_b, b, _)| {
+            score_b.total_cmp(score_a).then_with(|| {
+                (b.time_ms, &b.author_key, &b.post_key).cmp(&(
+                    a.time_ms,
+                    &a.author_key,
+                    &a.post_key,
+                ))
+            })
+        });
+        let mut texts = HashSet::new();
+        let best = ranked
+            .into_iter()
+            .filter(|(_, post, _)| texts.insert(post.text.as_str()))
+            .take(posts::PER_SEARCH)
+            .map(|(_, post, mut places)| {
+                places.sort_unstable();
+                (post, places)
+            })
+            .collect();
+        (searched, best)
+    }
+
     /// Drops what the page no longer shows, so memory does not grow with the tables.
     fn trim(&mut self, now_ms: i64) {
         self.alerts.retain(|_, a| a.active_at(now_ms));
@@ -394,6 +499,9 @@ impl View {
         }
         for city in self.labels.values_mut() {
             city.retain(|_, l| l.is_recent(now_ms));
+        }
+        for city in self.vectors.values_mut() {
+            city.retain(|_, v| v.is_searchable(now_ms));
         }
     }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import WorldMap, { METRICS, type Metric } from "./WorldMap";
 import CityDashboard from "./CityDashboard";
 import CategoryPosts from "./CategoryPosts";
+import SearchResults from "./SearchResults";
 import { useLive } from "../lib/api";
 import { rangeName, rangeStart } from "../lib/derive";
 import { useTheme } from "../lib/theme";
@@ -28,6 +29,7 @@ export default function App() {
   const [open, setOpen] = useState({ categories: true, cities: true });
   const show = (list: keyof typeof open, shown: boolean) => setOpen((o) => ({ ...o, [list]: shown }));
   const [reading, setReading] = useState<string | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
 
   // The chosen city is in the address, so it can be shared and the back button works.
   useEffect(() => {
@@ -59,6 +61,9 @@ export default function App() {
         </div>
         <input list="cities" placeholder="Find a city…" aria-label="Find a city" onChange={(e) => { if (find(e.target.value)) e.target.value = ""; }} />
         <datalist id="cities">{cities.map((c) => <option key={c.id} value={`${c.name}, ${c.country}`} />)}</datalist>
+        <form role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q")).trim(); if (q.length >= 2) setQuery(q); }}>
+          <input name="q" placeholder="Search posts…" aria-label="Search posts by meaning" minLength={2} maxLength={100} enterKeyHint="search" />
+        </form>
         <div className="range lists" role="group" aria-label="Lists on the map">
           <button aria-pressed={open.categories} onClick={() => show("categories", !open.categories)}>Categories</button>
           <button aria-pressed={open.cities} onClick={() => show("cities", !open.cities)}>Cities</button>
@@ -86,6 +91,7 @@ export default function App() {
         )}
       </div>
       {reading && <CategoryPosts key={reading} category={reading} hours={Math.min(hours, 24)} onClose={() => setReading(null)} />}
+      {query && <SearchResults key={query} query={query} onClose={() => setQuery(null)} />}
       {selected && <CityDashboard key={selected} id={selected} theme={theme} onClose={() => select(null)} />}
     </main>
   );

@@ -10,6 +10,8 @@ pub const KEEP_MS: i64 = 24 * 3_600_000;
 pub const PER_CITY: usize = 50;
 /// Posts on one page of a category.
 pub const PER_PAGE: usize = 100;
+/// The closest posts a search answers with.
+pub const PER_SEARCH: usize = 20;
 /// More hashtags than this is advertising, often naming many cities.
 const MAX_HASHTAGS: usize = 8;
 

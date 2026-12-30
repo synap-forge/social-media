@@ -3,7 +3,8 @@
 use crate::api::{App, router};
 use crate::follow::{Changes, Feed, FeedError, Shared, follow, now_ms};
 use crate::guard::Guard;
-use crate::view::{Activity, Alert, Change, HOUR_MS, Label, Post, Row, TableKind, View};
+use crate::search::{self, Embedder};
+use crate::view::{Activity, Alert, Change, HOUR_MS, Label, Post, Row, TableKind, Vector, View};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
@@ -25,6 +26,8 @@ fn app(view: Shared) -> (Router, String) {
     let app = App {
         view,
         places: Arc::new(places),
+        model: Arc::new(FirstAxis),
+        searching: Arc::new(tokio::sync::Semaphore::new(1)),
     };
     let limits = Guard::new(16, Duration::from_secs(5));
     (router(app, limits, &PathBuf::from("no-such-folder")), place)
@@ -225,6 +228,8 @@ async fn sets_security_headers_counts_requests_and_refuses_when_full() {
     let app = App {
         view: loaded(Vec::new()),
         places,
+        model: Arc::new(FirstAxis),
+        searching: Arc::new(tokio::sync::Semaphore::new(1)),
     };
     let limits = Guard::new(0, Duration::from_secs(5));
     let full = router(
@@ -316,8 +321,11 @@ async fn the_openapi_file_describes_every_route_and_each_one_answers() {
     let (status, _, spec) = get(&router, "/api/openapi.json").await;
     assert_eq!(status, 200);
     let paths = spec["paths"].as_object().unwrap();
-    assert_eq!(paths.len(), 5, "{:?}", paths.keys());
-    for path in paths.keys() {
+    assert_eq!(paths.len(), 6, "{:?}", paths.keys());
+    // Search is the one route that is asked with a body.
+    assert!(paths["/api/search"]["post"].is_object());
+    assert_eq!(ask(&router, r#"{"q":"snow"}"#).await.0, 200);
+    for path in paths.keys().filter(|&p| p != "/api/search") {
         let real = path
             .replace("{id}", &place)
             .replace("{category}", "sport")
@@ -601,4 +609,146 @@ async fn a_window_narrows_the_answer() {
         assert_eq!(status, 400);
         assert_eq!(cache.as_deref(), Some("no-store"));
     }
+}
+
+/// A stand-in model: every query points along the first axis.
+struct FirstAxis;
+
+impl Embedder for FirstAxis {
+    fn embed(&self, _: &str) -> Result<Vec<i8>, String> {
+        Ok(axis(100, 0))
+    }
+}
+
+/// A vector with `along` on the first axis and `across` on the second: the more across, the further from the query.
+fn axis(along: i8, across: i8) -> Vec<i8> {
+    let mut vector = vec![0; search::SIZE];
+    (vector[0], vector[1]) = (along, across);
+    vector
+}
+
+fn said(place: &str, key: &str, text: &str, time_ms: i64) -> Row {
+    Row::Post(Post {
+        place_id: place.into(),
+        author_key: "a".into(),
+        post_key: key.into(),
+        time_ms,
+        matched_by: "text".into(),
+        text: text.into(),
+        languages: vec!["en".into()],
+        category: None,
+    })
+}
+
+fn vector(place: &str, key: &str, embedding: Vec<i8>, model: &str) -> Vector {
+    Vector {
+        place_id: place.into(),
+        author_key: "a".into(),
+        post_key: key.into(),
+        time_ms: now_ms(),
+        model: model.into(),
+        embedding,
+    }
+}
+
+async fn ask(router: &Router, body: &str) -> (u16, Option<String>, Value) {
+    let response = router
+        .clone()
+        .oneshot(
+            Request::post("/api/search")
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status().as_u16();
+    let cache = response
+        .headers()
+        .get("cache-control")
+        .map(|v| v.to_str().unwrap().to_string());
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (
+        status,
+        cache,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[tokio::test]
+async fn search_lists_the_closest_posts_first_and_forgets_deleted_ones() {
+    let shared = loaded(Vec::new());
+    let (router, place) = app(shared.clone());
+    let other = data().places.iter().nth(1).unwrap().id.as_str().to_string();
+    let now = now_ms();
+    let put = |row| Change::Put(row);
+    let of = |place: &str, key: &str, v| put(Row::Vector(vector(place, key, v, search::MODEL)));
+    shared.write().unwrap().apply(
+        vec![
+            put(said(&place, "far", "far", now)),
+            of(&place, "far", axis(10, 100)),
+            put(said(&place, "near", "near, says @ann.bsky.social", now)),
+            put(said(&other, "near", "near, says @ann.bsky.social", now)),
+            of(&place, "near", axis(100, 5)),
+            of(&other, "near", axis(100, 5)),
+            // The same words again, a little further away: listed once.
+            put(said(&place, "again", "far", now)),
+            of(&place, "again", axis(5, 100)),
+            put(said(&place, "no-vector", "not embedded yet", now)),
+            put(said(&place, "old-model", "old model", now)),
+            put(Row::Vector(vector(
+                &place,
+                "old-model",
+                axis(100, 0),
+                "another",
+            ))),
+            put(said(&place, "old", "yesterday", now - 25 * HOUR_MS)),
+            of(&place, "old", axis(100, 0)),
+        ],
+        now,
+    );
+
+    let (status, cache, body) = ask(&router, r#"{"q":"anything"}"#).await;
+    assert_eq!((status, cache.as_deref()), (200, Some("no-store")));
+    assert_eq!(body["data"]["searched"], 3);
+    let posts = body["data"]["posts"].as_array().unwrap();
+    let texts: Vec<&str> = posts.iter().map(|p| p["text"].as_str().unwrap()).collect();
+    assert_eq!(texts, ["near, says @…", "far"]);
+    assert_eq!(posts[0]["cities"].as_array().unwrap().len(), 2);
+    assert!(posts[0].get("author_key").is_none() && posts[0].get("post_key").is_none());
+
+    // A deleted post is gone from search, its vector or not.
+    shared.write().unwrap().apply(
+        vec![
+            Change::Delete(said(&place, "near", "", now)),
+            Change::Delete(said(&other, "near", "", now)),
+        ],
+        now,
+    );
+    let (_, _, body) = ask(&router, r#"{"q":"anything"}"#).await;
+    assert_eq!(body["data"]["posts"][0]["text"], "far");
+    assert_eq!(body["data"]["searched"], 2);
+}
+
+#[tokio::test]
+async fn search_refuses_what_is_not_a_short_query_and_waits_for_the_vectors() {
+    let (router, _) = app(loaded(Vec::new()));
+    let long = format!(r#"{{"q":"{}"}}"#, "x".repeat(101));
+    let huge = format!(r#"{{"q":"{}"}}"#, "x".repeat(5000));
+    for body in ["", "{}", r#"{"q":" a "}"#, "q=snow", &long, &huge] {
+        assert_eq!(ask(&router, body).await.0, 400, "{body:.40}");
+    }
+    assert_eq!(get(&router, "/api/search?q=snow").await.0, 405);
+
+    // Everything but the vectors: the page works, search says it is loading.
+    let shared = Shared::default();
+    for kind in TableKind::ALL {
+        if kind != TableKind::Vectors {
+            shared.write().unwrap().replace(kind, Vec::new(), now_ms());
+        }
+    }
+    let (router, place) = app(shared);
+    assert_eq!(get(&router, &format!("/api/cities/{place}")).await.0, 200);
+    let (status, _, body) = ask(&router, r#"{"q":"snow"}"#).await;
+    assert_eq!((status, body["error"].as_str()), (503, Some("loading")));
 }

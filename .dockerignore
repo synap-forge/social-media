@@ -4,6 +4,7 @@
 !data/watchlist
 !data/keywords
 !data/thresholds
+!training/export_embedder.py
 collectors/target
 collectors/target-linux
 collectors/fixtures

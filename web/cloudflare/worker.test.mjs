@@ -64,3 +64,23 @@ test("passes the time window on, in one order", async (t) => {
   await ask("/api/cities/1?to=200&x=1&from=100");
   assert.equal(seen[0].url, "https://server.example/api/cities/1?from=100&to=200");
 });
+
+test("passes a search on as a POST, without the visitor's headers, and limits each visitor", async (t) => {
+  const seen = upstream(t, () => Response.json({ data: {} }));
+  const keys = [];
+  let allowed = true;
+  const limited = { ...env, SEARCH_LIMIT: { limit: async ({ key }) => (keys.push(key), { success: allowed }) } };
+  const send = (body) => ask("/api/search", { method: "POST", body, headers: { cookie: "secret", "cf-connecting-ip": "192.0.2.1" } }, limited);
+  const response = await send('{"q":"snow"}');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(seen[0].url, "https://server.example/api/search");
+  assert.equal(seen[0].init.body, '{"q":"snow"}');
+  assert.deepEqual(seen[0].init.headers, { accept: "application/json", "content-type": "application/json" });
+  assert.deepEqual(keys, ["192.0.2.1"]);
+  assert.equal((await send("x".repeat(3000))).status, 400);
+  allowed = false;
+  assert.equal((await send('{"q":"snow"}')).status, 429);
+  assert.equal((await ask("/api/search")).status, 405);
+  assert.equal(seen.length, 1);
+});

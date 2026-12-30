@@ -10,6 +10,22 @@
 
 ARG RUST_IMAGE=docker.io/library/rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
 ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+ARG PYTHON_IMAGE=docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+
+# The search model, for dashboard-server only: the published model at the revision export_embedder.py names, exported
+# here so that no model file is kept in Git. The other binaries get an empty folder.
+FROM ${PYTHON_IMAGE} AS model
+ARG BIN
+WORKDIR /export
+COPY training/export_embedder.py .
+RUN set -eux; \
+    mkdir -p /model; \
+    if [ "${BIN}" = dashboard-server ]; then \
+      pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.16.0; \
+      pip install --no-cache-dir transformers==5.27.1 onnx==1.24.0 onnxruntime==1.32.0 sentencepiece==0.2.3; \
+      python export_embedder.py /export/all; \
+      cp /export/all/query.int8.onnx /export/all/tokenizer.json /model/; \
+    fi
 
 FROM ${RUST_IMAGE} AS build
 ARG BIN
@@ -38,7 +54,8 @@ COPY data/watchlist /data/watchlist
 COPY data/keywords /data/keywords
 COPY data/thresholds /data/thresholds
 COPY --from=build /collector /collector
-ENV DATA_DIR=/data
+COPY --from=model /model /model
+ENV DATA_DIR=/data MODEL_DIR=/model
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/collector"]

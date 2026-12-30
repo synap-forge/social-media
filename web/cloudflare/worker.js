@@ -1,5 +1,5 @@
 // Passes /api/* to the dashboard server, so the page and the desktop app have one public address.
-// Only reads are passed on, and nothing about the visitor goes with them.
+// Only reads and searches are passed on, and nothing about the visitor goes with them.
 
 const CACHE_SECONDS = 5;
 
@@ -10,11 +10,42 @@ function failure(status, message) {
   );
 }
 
+const SEARCH_PATH = "/api/search";
+const SEARCH_BYTES = 2048;
+
+/** A search runs a model, so each visitor gets a few a minute. The address only keys the count here. */
+async function search(request, env, target) {
+  if (env.SEARCH_LIMIT) {
+    const { success } = await env.SEARCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
+    if (!success) return failure(429, "too many searches, try again in a minute");
+  }
+  const body = await request.text();
+  if (body.length > SEARCH_BYTES) return failure(400, "too long");
+  let answer;
+  try {
+    answer = await fetch(target, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return failure(502, "the server cannot be reached");
+  }
+  return new Response(answer.body, {
+    status: answer.status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (request.method !== "GET" && request.method !== "HEAD") return failure(405, "method not allowed");
+    const searching = url.pathname === SEARCH_PATH;
+    const allowed = searching ? request.method === "POST" : request.method === "GET" || request.method === "HEAD";
+    if (!allowed) return failure(405, "method not allowed");
     if (!env.API_ORIGIN) return failure(503, "no server configured");
 
     // The path and the time window only: any other query would get around the cache for nothing.
@@ -24,6 +55,7 @@ export default {
       const value = url.searchParams.get(name);
       if (value !== null) target.searchParams.set(name, value);
     }
+    if (searching) return search(request, env, target);
     let answer;
     try {
       answer = await fetch(target, {

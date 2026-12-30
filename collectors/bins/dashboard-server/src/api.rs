@@ -1,30 +1,39 @@
-//! The public routes: every city for the map, and one city. Visitors choose a city or a category, and a time window.
+//! The public routes: every city for the map, one city, a category, and search. Visitors choose a city, a category or what
+//! to search for, and a time window.
 
 use crate::follow::{Shared, now_ms};
 use crate::guard::{Guard, guard};
 use crate::posts::PER_PAGE;
+use crate::search::Embedder;
 use crate::view::{Activity, Alert, Observation, Post, Span, View};
-use axum::extract::rejection::QueryRejection;
-use axum::extract::{Path, Query, State};
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use event_model::codes::PlaceId;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
+use tokio::sync::Semaphore;
 use tower_http::services::ServeDir;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use watchlist::{Place, Places};
 
 const CACHE: &str = "public, max-age=5";
+/// Shortest and longest search, in characters.
+const QUERY_CHARS: std::ops::RangeInclusive<usize> = 2..=100;
+/// Searches that may run the model at once; it shares one CPU with the page.
+pub const SEARCHES_AT_ONCE: usize = 2;
 
 #[derive(Clone)]
 pub struct App {
     pub view: Shared,
     pub places: Arc<Places>,
+    pub model: Arc<dyn Embedder>,
+    pub searching: Arc<Semaphore>,
 }
 
 pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Router {
@@ -36,6 +45,10 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         .route(
             "/api/categories/{category}/posts/{page}",
             get(category_posts),
+        )
+        .route(
+            "/api/search",
+            post(search).layer(DefaultBodyLimit::max(2048)),
         )
         .route("/api/openapi.json", get(openapi))
         .route("/api/{*rest}", get(|| async { Refusal::NoSuchRoute }))
@@ -54,7 +67,7 @@ pub fn router(app: App, limits: Arc<Guard>, static_dir: &std::path::Path) -> Rou
         (url = "https://api.cognitivebridge.ai/dashboard", description = "Public"),
         (url = "http://127.0.0.1:8000", description = "Local")
     ),
-    paths(cities, city, posts, categories, category_posts)
+    paths(cities, city, posts, categories, category_posts, search)
 )]
 pub(crate) struct ApiDoc;
 
@@ -67,6 +80,9 @@ pub enum Refusal {
     UnknownCity,
     NoSuchRoute,
     BadWindow,
+    BadQuery,
+    Busy,
+    Failed,
 }
 
 impl IntoResponse for Refusal {
@@ -79,6 +95,12 @@ impl IntoResponse for Refusal {
                 StatusCode::BAD_REQUEST,
                 "from and to are Unix milliseconds, from before to",
             ),
+            Refusal::BadQuery => (
+                StatusCode::BAD_REQUEST,
+                "send {\"q\": \"2 to 100 characters\"}",
+            ),
+            Refusal::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
+            Refusal::Failed => (StatusCode::INTERNAL_SERVER_ERROR, "search failed"),
         };
         (
             code,
@@ -359,6 +381,22 @@ async fn categories(
     })
 }
 
+/// A post as it is listed, with the names of its cities.
+fn shown_post(app: &App, post: &Post, places: &[&str]) -> CategoryPost {
+    let name = |id: &&str| {
+        PlaceId::new(*id)
+            .ok()
+            .and_then(|id| app.places.get(&id))
+            .map(|p| p.name.clone())
+    };
+    CategoryPost {
+        time_ms: post.time_ms,
+        text: post.text.clone(),
+        languages: post.languages.clone(),
+        cities: places.iter().filter_map(name).collect(),
+    }
+}
+
 #[utoipa::path(
     get,
     path = "/api/categories/{category}/posts/{page}",
@@ -382,25 +420,89 @@ async fn category_posts(
     let span = span(window)?;
     answer(&app, |view| {
         let found = view.category_posts(&category, span, now_ms());
-        let name = |id: &&str| {
-            PlaceId::new(*id)
-                .ok()
-                .and_then(|id| app.places.get(&id))
-                .map(|p| p.name.clone())
-        };
         CategoryPage {
             total: found.len(),
             posts: found
                 .iter()
                 .skip(page.saturating_mul(PER_PAGE))
                 .take(PER_PAGE)
-                .map(|(post, places)| CategoryPost {
-                    time_ms: post.time_ms,
-                    text: post.text.clone(),
-                    languages: post.languages.clone(),
-                    cities: places.iter().filter_map(name).collect(),
-                })
+                .map(|(post, places)| shown_post(&app, post, places))
                 .collect(),
         }
     })
+}
+
+#[derive(Deserialize, ToSchema)]
+pub(crate) struct Search {
+    /// What to look for, in any language: 2 to 100 characters.
+    q: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct SearchResult {
+    /// How many posts were compared.
+    searched: usize,
+    /// The closest in meaning first. There may be no real match among them.
+    posts: Vec<CategoryPost>,
+}
+
+// POST, so that what a visitor searches for is in no address and no access log. It is not logged here either.
+#[utoipa::path(
+    post,
+    path = "/api/search",
+    summary = "The posts closest in meaning to a query, without author or link",
+    params(Window),
+    request_body = Search,
+    responses(
+        (status = 200, description = "OK; from the last 24 hours at most", body = Body<SearchResult>),
+        (status = 400, description = "Not a query or not a time window"),
+        (status = 503, description = "Still loading, or too many searches at once"),
+    )
+)]
+async fn search(
+    State(app): State<App>,
+    window: Result<Query<Window>, QueryRejection>,
+    body: Result<Json<Search>, JsonRejection>,
+) -> Result<Response, Refusal> {
+    let span = span(window)?;
+    let Json(Search { q }) = body.map_err(|_| Refusal::BadQuery)?;
+    let q = q.trim().to_string();
+    if !QUERY_CHARS.contains(&q.chars().count()) {
+        return Err(Refusal::BadQuery);
+    }
+    if !app.view.read().unwrap().search_ready() {
+        return Err(Refusal::Loading);
+    }
+    let permit = app
+        .searching
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| Refusal::Busy)?;
+    let model = app.model.clone();
+    // The permit goes with the work: a visitor who gives up does not make room while the model still runs.
+    let query = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        model.embed(&q)
+    })
+    .await
+    .map_err(|_| Refusal::Failed)?
+    .map_err(|error| {
+        tracing::warn!(%error, "search failed");
+        Refusal::Failed
+    })?;
+    let mut response = answer(&app, |view| {
+        let (searched, found) = view.search(&query, span, now_ms());
+        SearchResult {
+            searched,
+            posts: found
+                .iter()
+                .map(|(post, places)| shown_post(&app, post, places))
+                .collect(),
+        }
+    })?;
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
+    Ok(response)
 }

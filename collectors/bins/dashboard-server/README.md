@@ -1,8 +1,8 @@
 # dashboard-server
 
 The only public service of the demo (#362). It keeps a copy of the result tables in memory and serves it as JSON,
-together with the static page. Visitors choose a city id and never send a query, so Fluss load does not depend on how
-many visit.
+together with the static page. Visitors never query Fluss, so its load does not depend on how many visit. Search runs in
+the server, on vectors held in memory.
 
 ## Routes
 
@@ -15,6 +15,7 @@ cannot be followed; the last data is still served. Times are Unix milliseconds.
 | `GET /api/cities/{id}` | one city: weather, active alerts, hourly rows (7 days, with posts per category) and minute rows (2 hours) with hashtags, words and languages |
 | `GET /api/categories` | categories over all cities, with their post counts, most first |
 | `GET /api/categories/{category}/posts/{page}` | `total` and 100 posts of one category, newest first: `time_ms`, `text`, `languages`, `cities` |
+| `POST /api/search` with `{"q": "…"}` | `searched` and the 20 posts of the last 24 hours closest in meaning to `q` (2 to 100 characters): `time_ms`, `text`, `languages`, `cities`. Not cached |
 | `GET /api/cities/{id}/posts` | up to 50 posts of the last 24 hours, newest first: `time_ms`, `text`, `languages`, `matched_by`, `category` |
 
 The list, city, post and category routes take an optional `?from=…&to=…` (Unix milliseconds, `to` not included), so the page
@@ -24,7 +25,12 @@ The server follows `city_activity`, `observations_latest`, `alerts_latest`, the 
 (written by the `post-category` job; a score under 0.5 counts as `unclear`). Posts carry
 no author or link; `@` handles, links and email addresses are masked, and posts with blocked terms (`src/blocked.txt`) or
 more than 8 hashtags are left out. An id that is not on the watchlist gets
-404. Data routes answer 503 until every table has been loaded once.
+404. Data routes answer 503 until every table has been loaded once. Search also needs `post_vectors` (written by the
+`post-embedding` job) and answers 503 until that is loaded; the other routes do not wait for it.
+
+The search model (`training/export_embedder.py`) runs in the process with `tract`: about 600 MB of memory. At most 2
+searches run at once; per visitor, the Cloudflare Worker allows 10 a minute. A minimum score would not separate good
+matches from bad ones (#438), so the answer is always the closest posts.
 
 ## Settings
 
@@ -34,6 +40,7 @@ more than 8 hashtags are left out. An id that is not on the watchlist gets
 | `FLUSS_DATABASE` | `social` | |
 | `DATA_DIR` | `data` | watchlist |
 | `HTTP_ADDR` | `0.0.0.0:8000` | public: page and `/api` |
+| `MODEL_DIR` | `model` | `query.int8.onnx` and `tokenizer.json` |
 | `STATIC_DIR` | `web` | static page and WASM bundle |
 | `HEALTH_ADDR` | `0.0.0.0:8080` | internal only: `/healthz`, `/readyz`, `/metrics` |
 

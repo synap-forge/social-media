@@ -33,3 +33,4 @@ export interface Post { time_ms: number; matched_by: string; text: string; langu
 export interface CategoryCount { category: string; posts: number }
 export interface CategoryPost { time_ms: number; text: string; languages: string[]; cities: string[] }
 export interface CategoryPage { total: number; posts: CategoryPost[] }
+export interface SearchResult { searched: number; posts: CategoryPost[] }

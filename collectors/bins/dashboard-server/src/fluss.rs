@@ -4,7 +4,7 @@
 use crate::follow::{Changes, Feed, FeedError, now_ms};
 use crate::posts;
 use crate::view::{
-    Activity, Alert, Change, HOUR_MS, KEEP_HOURS, Label, Observation, Post, Row, TableKind,
+    Activity, Alert, Change, HOUR_MS, KEEP_HOURS, Label, Observation, Post, Row, TableKind, Vector,
 };
 use fluss::client::{FlussConnection, LogScanner};
 use fluss::config::Config;
@@ -69,10 +69,10 @@ impl Feed for FlussFeed {
             let buckets: Vec<i32> = (0..info.get_num_buckets()).collect();
             let row_type = Arc::new(info.get_row_type().clone());
 
-            // These two are far too big to scan, and only the last hours are shown: their change logs are replayed
+            // These three are far too big to scan, and only the last hours are shown: their change logs are replayed
             // from there. A label is written after its post, so none in range is missed.
             let shown = match kind {
-                TableKind::Posts => Some(posts::KEEP_MS),
+                TableKind::Posts | TableKind::Vectors => Some(posts::KEEP_MS),
                 TableKind::Labels => Some(KEEP_HOURS * HOUR_MS),
                 _ => None,
             };
@@ -167,10 +167,13 @@ async fn replay(
                 let key = match &row {
                     Row::Post(p) => (&p.place_id, &p.author_key, &p.post_key),
                     Row::Label(l) => (&l.place_id, &l.author_key, &l.post_key),
+                    Row::Vector(v) => (&v.place_id, &v.author_key, &v.post_key),
                     _ => continue,
                 };
                 let key = (key.0.clone(), key.1.clone(), key.2.clone());
-                if matches!(record.change_type(), ChangeType::Delete) {
+                // A rebuilt job writes old posts again: their vectors are not held while the rest is read.
+                let old = matches!(&row, Row::Vector(v) if !v.is_searchable(now_ms()));
+                if old || matches!(record.change_type(), ChangeType::Delete) {
                     rows.remove(&key);
                 } else {
                     rows.insert(key, row);
@@ -279,6 +282,14 @@ fn columns(kind: TableKind) -> &'static [&'static str] {
             "event_time",
             "category",
             "score",
+        ],
+        TableKind::Vectors => &[
+            "author_key",
+            "post_key",
+            "place_id",
+            "event_time",
+            "model",
+            "embedding",
         ],
     }
 }
@@ -397,6 +408,18 @@ fn decode(kind: TableKind, r: &impl DataGetters) -> Result<Row, FeedError> {
             time_ms: time("event_time")?,
             category: text("category")?,
             score: r.get_double(at("score"))?,
+        }),
+        TableKind::Vectors => Row::Vector(Vector {
+            place_id: text("place_id")?,
+            author_key: text("author_key")?,
+            post_key: text("post_key")?,
+            time_ms: time("event_time")?,
+            model: text("model")?,
+            embedding: r
+                .get_bytes(at("embedding"))?
+                .iter()
+                .map(|&b| b as i8)
+                .collect(),
         }),
     })
 }

@@ -22,6 +22,7 @@ export default function Privacy() {
         <li>Counts of posts and authors per city, and the languages used.</li>
         <li>Words and hashtags that several authors used.</li>
         <li>How many posts were about each topic.</li>
+        <li>Search: the posts closest in meaning to what you type, from the last 24 hours, without author or link. A model we run ourselves turns each post into numbers so that it can be found.</li>
         <li>Recent posts about a city or a topic, from the last 24 hours, without author or link. We mask handles, links and email addresses and leave out posts with blocked terms. A post can carry its topic. The filter is automatic and can miss things.</li>
       </ul>
 
@@ -33,6 +34,7 @@ export default function Privacy() {
 
       <h2>Visitors of this site</h2>
       <p>We set no cookies and run no analytics. To deliver the pages and limit abuse, Cloudflare and our hosting handle your IP address.</p>
+      <p>What you type in the search box is sent to our server to answer you, through Cloudflare. We do not store or log it.</p>
 
       <h2 id="contact">Report a post, or ask us to remove it</h2>
       {CONTACT_EMAIL ? (

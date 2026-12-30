@@ -33,6 +33,8 @@ allow = [
     "CC0-1.0",
     "MPL-2.0",
     "CDLA-Permissive-2.0",
+    # LLVM's exception only widens what Apache-2.0 allows. From a build tool of tract-linalg (the search model's engine).
+    "Apache-2.0 WITH LLVM-exception",
 ]
 confidence-threshold = 0.9
 

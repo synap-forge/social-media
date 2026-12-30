@@ -19,7 +19,11 @@ serde_json.workspace = true
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tower-http = { version = "0.6", default-features = false, features = ["fs"] }
 utoipa = "6"
+# Semantic search: the query model runs inside the server. Both are pure Rust, so the binary stays static.
+tract-onnx = "0.23"
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
 
 [dev-dependencies]
+base64 = "0.22"
 tokio = { workspace = true, features = ["test-util"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
