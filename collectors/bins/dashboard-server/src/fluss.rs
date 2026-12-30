@@ -20,6 +20,8 @@ use tokio::time::{Instant, timeout};
 
 /// How long one request to Fluss may take.
 const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// The first load of a table. Replaying a week of labels takes longer than any single call.
+const LOAD_TIMEOUT: Duration = Duration::from_secs(300);
 /// A quiet scanner does not say that Fluss is gone, so it is asked this often.
 const HEARTBEAT: Duration = Duration::from_secs(30);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -117,7 +119,7 @@ impl Feed for FlussFeed {
             scanner.subscribe_buckets(&offsets).await?;
             Ok::<_, FeedError>((rows, scanner, buckets))
         };
-        let (rows, scanner, buckets) = timeout(CALL_TIMEOUT, load).await??;
+        let (rows, scanner, buckets) = timeout(LOAD_TIMEOUT, load).await??;
         Ok((
             rows,
             FlussChanges {

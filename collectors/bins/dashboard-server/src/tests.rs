@@ -356,7 +356,7 @@ async fn a_city_shows_its_hours_minutes_and_weather_without_its_own_name() {
             row(60, this_hour, 5),
             row(60, this_hour - HOUR_MS, 7),
             row(60, this_hour - 30 * HOUR_MS, 100),
-            row(60, this_hour - 60 * HOUR_MS, 100),
+            row(60, this_hour - 200 * HOUR_MS, 100),
             row(1, now - now.rem_euclid(60_000), 2),
             row(1, this_hour - 3 * HOUR_MS, 2),
         ],
@@ -365,7 +365,7 @@ async fn a_city_shows_its_hours_minutes_and_weather_without_its_own_name() {
     let (status, _, body) = get(&router, &format!("/api/cities/{place}")).await;
     assert_eq!(status, 200);
     let hours = body["data"]["hours"].as_array().unwrap();
-    // The one from 60 hours ago is no longer kept; oldest first.
+    // The one from 200 hours ago is past the week that is kept; oldest first.
     assert_eq!(hours.len(), 3);
     assert_eq!(hours[2]["posts"], 5);
     assert_eq!(hours[2]["words"], serde_json::json!({"snow": 3}));
@@ -379,9 +379,12 @@ async fn a_city_shows_its_hours_minutes_and_weather_without_its_own_name() {
         .iter()
         .find(|c| c["id"] == place.as_str())
         .unwrap();
-    assert_eq!(dot["posts_this_hour"], 5);
-    assert_eq!(dot["authors_this_hour"], 4);
-    assert_eq!(dot["posts_24h"], 12);
+    // Everything kept: this hour, the one before and the one 30 hours ago.
+    assert_eq!(dot["posts"], 112);
+    let (_, _, narrow) = get(&router, &format!("/api/cities?from={this_hour}")).await;
+    let found = narrow["data"].as_array().unwrap();
+    let dot = found.iter().find(|c| c["id"] == place.as_str()).unwrap();
+    assert_eq!(dot["posts"], 5);
     assert_eq!(
         dot["name"],
         data().places.iter().next().unwrap().name.as_str()
@@ -539,7 +542,11 @@ async fn lists_the_posts_of_a_category_over_all_cities_once_each() {
     add(&two[0], "old".into(), 25 * HOUR_MS, "sport", 0.9);
     shared.write().unwrap().apply(changes, now);
 
-    let (status, _, body) = get(&router, "/api/categories").await;
+    // Counts come from the labels, so they reach past the day of texts.
+    let (_, _, all) = get(&router, "/api/categories").await;
+    assert_eq!(all["data"][0]["posts"], 122);
+    let day = now - 24 * HOUR_MS;
+    let (status, _, body) = get(&router, &format!("/api/categories?from={day}")).await;
     assert_eq!(status, 200);
     assert_eq!(
         body["data"],
@@ -565,4 +572,33 @@ async fn lists_the_posts_of_a_category_over_all_cities_once_each() {
 
     let (_, _, city) = get(&router, &format!("/api/cities/{}/posts", two[0])).await;
     assert_eq!(city["data"].as_array().unwrap().len(), 50);
+}
+
+#[tokio::test]
+async fn a_window_narrows_the_answer() {
+    let shared = loaded(Vec::new());
+    let (router, place) = app(shared.clone());
+    let now = now_ms();
+    let this_hour = now - now.rem_euclid(HOUR_MS);
+    let row = |back: i64| Change::Put(window(&place, 60, this_hour - back * HOUR_MS, back + 1));
+    shared
+        .write()
+        .unwrap()
+        .apply(vec![row(0), row(10), row(100)], now);
+    let posts = async |query: String| -> Vec<i64> {
+        let (status, _, body) = get(&router, &format!("/api/cities/{place}{query}")).await;
+        assert_eq!(status, 200);
+        let hours = body["data"]["hours"].as_array().unwrap();
+        hours.iter().map(|h| h["posts"].as_i64().unwrap()).collect()
+    };
+    assert_eq!(posts(String::new()).await, [101, 11, 1]);
+    let from = this_hour - 10 * HOUR_MS;
+    assert_eq!(posts(format!("?from={from}")).await, [11, 1]);
+    assert_eq!(posts(format!("?from={from}&to={this_hour}")).await, [11]);
+
+    for query in ["?from=yesterday", "?from=5&to=5"] {
+        let (status, cache, _) = get(&router, &format!("/api/cities/{place}{query}")).await;
+        assert_eq!(status, 400);
+        assert_eq!(cache.as_deref(), Some("no-store"));
+    }
 }

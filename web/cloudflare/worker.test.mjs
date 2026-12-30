@@ -14,7 +14,7 @@ function upstream(t, answer) {
   return seen;
 }
 
-test("passes a read on, without the query or the visitor's headers", async (t) => {
+test("passes a read on, without other queries or the visitor's headers", async (t) => {
   const seen = upstream(t, () => Response.json([], { headers: { "set-cookie": "a=b", etag: '"1"' } }));
   const response = await ask("/api/world?x=1", { headers: { cookie: "secret", authorization: "secret" } });
   assert.equal(response.status, 200);
@@ -57,4 +57,10 @@ test("sets how long an answer is kept, whatever Cloudflare made of the server's 
   assert.equal((await ask("/api/world")).headers.get("cache-control"), "public, max-age=5");
   status = 404;
   assert.equal((await ask("/api/world")).headers.get("cache-control"), "no-store");
+});
+
+test("passes the time window on, in one order", async (t) => {
+  const seen = upstream(t, () => Response.json([]));
+  await ask("/api/cities/1?to=200&x=1&from=100");
+  assert.equal(seen[0].url, "https://server.example/api/cities/1?from=100&to=200");
 });

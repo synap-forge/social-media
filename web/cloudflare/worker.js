@@ -17,9 +17,13 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") return failure(405, "method not allowed");
     if (!env.API_ORIGIN) return failure(503, "no server configured");
 
-    // The path only: the server takes no query, and passing one on would get around the cache.
+    // The path and the time window only: any other query would get around the cache for nothing.
     // API_ORIGIN may carry a path (`/dashboard` behind the gateway), so it is joined, not resolved.
     const target = new URL(env.API_ORIGIN.replace(/\/+$/, "") + url.pathname);
+    for (const name of ["from", "to"]) {
+      const value = url.searchParams.get(name);
+      if (value !== null) target.searchParams.set(name, value);
+    }
     let answer;
     try {
       answer = await fetch(target, {

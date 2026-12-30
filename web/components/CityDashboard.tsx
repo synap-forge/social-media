@@ -2,12 +2,12 @@
 import { useMemo, useState } from "react";
 import Chart from "./Chart";
 import Posts from "./Posts";
-import { HOUR_MS, indexes, series, topTerms } from "../lib/derive";
+import { HOUR_MS, indexes, rangeName, series, tickLabel, topTerms } from "../lib/derive";
 import { useLive } from "../lib/api";
 import type { City, Terms, Window } from "../lib/types";
 import type { Theme } from "../lib/theme";
 
-const RANGES = [6, 24, 48];
+const RANGES = [6, 12, 24, 48, 72, 168];
 const hourLabel = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 
 function base(theme: Theme) {
@@ -76,8 +76,11 @@ function CategoryCard({ rows, hours, now, theme }: { rows: Window[]; hours: numb
 }
 
 export default function CityDashboard({ id, theme, onClose }: { id: string; theme: Theme; onClose: () => void }) {
-  const live = useLive<City>(`/api/cities/${encodeURIComponent(id)}`);
   const [hours, setHours] = useState(24);
+  // Whole hours, so the address changes once an hour and the answer can be cached. One hour more than shown, for the
+  // comparisons with the hour before.
+  const from = Math.floor(Date.now() / HOUR_MS - hours) * HOUR_MS;
+  const live = useLive<City>(`/api/cities/${encodeURIComponent(id)}?from=${from}`);
   const [reading, setReading] = useState(false);
   const city = live.data;
   const now = live.at;
@@ -97,7 +100,7 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
   const show = (v: number | null, suffix = "") => (v === null ? "–" : `${v}${suffix}`);
   const zoom = [{ type: "inside" }, { type: "slider", height: 18, bottom: 8, textStyle: { color: theme.muted } }];
   const line = (name: string, data: (number | null)[], color: string) => ({ name, type: "line", data, showSymbol: false, symbolSize: 8, lineStyle: { width: 2, color }, itemStyle: { color } });
-  const x = { type: "category", data: hourly.map((p) => hourLabel(p.start)), ...axis(theme) };
+  const x = { type: "category", data: hourly.map((p) => tickLabel(p.start, hours)), ...axis(theme) };
 
   return (
     <aside className="city" aria-label={`${city.name} dashboard`}>
@@ -109,14 +112,14 @@ export default function CityDashboard({ id, theme, onClose }: { id: string; them
       {city.alerts.map((a, i) => <p className="warn" key={i}>⚠ {a.event}{a.severity ? ` (${a.severity})` : ""}</p>)}
 
       <div className="range" role="group" aria-label="Time range">
-        {RANGES.map((h) => <button key={h} aria-pressed={h === hours} onClick={() => setHours(h)}>{h} h</button>)}
+        {RANGES.map((h) => <button key={h} aria-pressed={h === hours} onClick={() => setHours(h)}>{rangeName(h)}</button>)}
         <span>times in UTC</span>
         <button className="open-posts" aria-haspopup="dialog" onClick={() => setReading(true)}>Posts</button>
       </div>
 
       <div className="gauges">
         {/* Full circle: every hour of the range as busy as the busiest one. */}
-        <Chart height={150} label={`Posts in ${hours} hours`} option={gauge(theme, `posts in ${hours} h`, current?.posts == null ? null : index.posts, 0, peak * hours, "", theme.posts)} />
+        <Chart height={150} label={`Posts in ${rangeName(hours)}`} option={gauge(theme, `posts in ${rangeName(hours)}`, current?.posts == null ? null : index.posts, 0, peak * hours, "", theme.posts)} />
         <Chart height={150} label="Temperature" option={gauge(theme, "temperature", w?.temperature_c ?? null, -30, 45, "°C", theme.weather)} />
         <Chart height={150} label="Wind speed" option={gauge(theme, "wind", w?.wind_speed_kmh ?? null, 0, 100, "km/h", theme.weather)} />
       </div>

@@ -1,21 +1,22 @@
-//! The public routes: every city for the map, and one city. Visitors choose a city id and nothing else.
+//! The public routes: every city for the map, and one city. Visitors choose a city or a category, and a time window.
 
 use crate::follow::{Shared, now_ms};
 use crate::guard::{Guard, guard};
 use crate::posts::PER_PAGE;
-use crate::view::{Activity, Alert, HOUR_MS, Observation, Post, View};
-use axum::extract::{Path, State};
+use crate::view::{Activity, Alert, Observation, Post, Span, View};
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::from_fn_with_state;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use event_model::codes::PlaceId;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tower_http::services::ServeDir;
-use utoipa::{OpenApi, ToSchema};
+use utoipa::{IntoParams, OpenApi, ToSchema};
 use watchlist::{Place, Places};
 
 const CACHE: &str = "public, max-age=5";
@@ -65,6 +66,7 @@ pub enum Refusal {
     Loading,
     UnknownCity,
     NoSuchRoute,
+    BadWindow,
 }
 
 impl IntoResponse for Refusal {
@@ -73,6 +75,10 @@ impl IntoResponse for Refusal {
             Refusal::Loading => (StatusCode::SERVICE_UNAVAILABLE, "loading"),
             Refusal::UnknownCity => (StatusCode::NOT_FOUND, "unknown city"),
             Refusal::NoSuchRoute => (StatusCode::NOT_FOUND, "no such route"),
+            Refusal::BadWindow => (
+                StatusCode::BAD_REQUEST,
+                "from and to are Unix milliseconds, from before to",
+            ),
         };
         (
             code,
@@ -81,6 +87,27 @@ impl IntoResponse for Refusal {
         )
             .into_response()
     }
+}
+
+/// The time window a route is asked about. Both ends are optional; without them the answer is all that is kept.
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct Window {
+    /// Unix milliseconds; what starts at this time or later.
+    from: Option<i64>,
+    /// Unix milliseconds; what starts before this time.
+    to: Option<i64>,
+}
+
+fn span(window: Result<Query<Window>, QueryRejection>) -> Result<Span, Refusal> {
+    let Query(window) = window.map_err(|_| Refusal::BadWindow)?;
+    let span = Span {
+        from: window.from.unwrap_or(Span::ALL.from),
+        to: window.to.unwrap_or(Span::ALL.to),
+    };
+    (span.from < span.to)
+        .then_some(span)
+        .ok_or(Refusal::BadWindow)
 }
 
 #[derive(Serialize, ToSchema)]
@@ -117,17 +144,13 @@ pub(crate) struct CityDot<'a> {
     country: &'a str,
     latitude: f64,
     longitude: f64,
-    /// Posts about the city since the start of this clock hour.
-    posts_this_hour: i64,
-    authors_this_hour: i64,
-    /// Posts in this hour and the 23 before it.
-    posts_24h: i64,
+    /// Posts about the city in the hours that start inside the window.
+    posts: i64,
     temperature_c: Option<f64>,
     weather_code: Option<i32>,
 }
 
-fn cities_of<'a>(app: &'a App, view: &View, now_ms: i64) -> Vec<CityDot<'a>> {
-    let this_hour = now_ms - now_ms.rem_euclid(HOUR_MS);
+fn cities_of<'a>(app: &'a App, view: &View, span: Span) -> Vec<CityDot<'a>> {
     let mut hours: HashMap<&str, Vec<&Activity>> = HashMap::new();
     for a in view.activity().filter(|a| a.minutes == 60) {
         hours.entry(a.place_id.as_str()).or_default().push(a);
@@ -136,7 +159,6 @@ fn cities_of<'a>(app: &'a App, view: &View, now_ms: i64) -> Vec<CityDot<'a>> {
         .iter()
         .map(|p| {
             let own = hours.get(p.id.as_str()).map_or(&[][..], Vec::as_slice);
-            let current = own.iter().find(|a| a.start_ms == this_hour);
             let weather = view.observation(p.id.as_str());
             CityDot {
                 id: p.id.as_str(),
@@ -144,11 +166,9 @@ fn cities_of<'a>(app: &'a App, view: &View, now_ms: i64) -> Vec<CityDot<'a>> {
                 country: &p.country,
                 latitude: p.latitude,
                 longitude: p.longitude,
-                posts_this_hour: current.and_then(|a| a.posts).unwrap_or(0),
-                authors_this_hour: current.and_then(|a| a.authors).unwrap_or(0),
-                posts_24h: own
+                posts: own
                     .iter()
-                    .filter(|a| a.start_ms > this_hour - 24 * HOUR_MS)
+                    .filter(|a| span.holds(a.start_ms))
                     .filter_map(|a| a.posts)
                     .sum(),
                 temperature_c: weather.and_then(|w| w.temperature_c),
@@ -166,7 +186,7 @@ pub(crate) struct City {
     weather: Option<Observation>,
     /// Official alerts in force now.
     alerts: Vec<Alert>,
-    /// Oldest first, up to 48. An hour without posts or weather is not listed.
+    /// Oldest first, up to 168. An hour without posts or weather is not listed.
     hours: Vec<Activity>,
     /// Oldest first, the last two hours. Only minutes with posts are listed.
     minutes: Vec<Activity>,
@@ -192,10 +212,10 @@ fn with_categories(
     hours
 }
 
-fn city_of(view: &View, place: &Place) -> City {
+fn city_of(view: &View, place: &Place, span: Span) -> City {
     let mut all: Vec<&Activity> = view
         .activity()
-        .filter(|a| a.place_id == place.id.as_str())
+        .filter(|a| a.place_id == place.id.as_str() && span.holds(a.start_ms))
         .collect();
     all.sort_by_key(|a| a.start_ms);
     let of = |minutes: i32| -> Vec<Activity> {
@@ -222,46 +242,64 @@ fn city_of(view: &View, place: &Place) -> City {
     get,
     path = "/api/cities",
     summary = "Every city for the map: how much is said about it and its weather",
+    params(Window),
     responses(
         (status = 200, description = "OK", body = Body<Vec<CityDot>>),
+        (status = 400, description = "Not a time window"),
         (status = 503, description = "Still loading the tables, or too many requests at once"),
     )
 )]
-async fn cities(State(app): State<App>) -> Result<Response, Refusal> {
-    answer(&app, |view| cities_of(&app, view, now_ms()))
+async fn cities(
+    State(app): State<App>,
+    window: Result<Query<Window>, QueryRejection>,
+) -> Result<Response, Refusal> {
+    let span = span(window)?;
+    answer(&app, |view| cities_of(&app, view, span))
 }
 
 #[utoipa::path(
     get,
     path = "/api/cities/{id}",
     summary = "What people say about one city, and its weather, over time",
-    params(("id" = String, Path, description = "A city id from `/api/cities`")),
+    params(("id" = String, Path, description = "A city id from `/api/cities`"), Window),
     responses(
         (status = 200, description = "OK", body = Body<City>),
+        (status = 400, description = "Not a time window"),
         (status = 404, description = "Unknown city"),
         (status = 503, description = "Still loading the tables, or too many requests at once"),
     )
 )]
-async fn city(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
+async fn city(
+    State(app): State<App>,
+    Path(id): Path<String>,
+    window: Result<Query<Window>, QueryRejection>,
+) -> Result<Response, Refusal> {
     let place = known(&app, &id)?;
-    answer(&app, |view| city_of(view, place))
+    let span = span(window)?;
+    answer(&app, |view| city_of(view, place, span))
 }
 
 #[utoipa::path(
     get,
     path = "/api/cities/{id}/posts",
     summary = "The newest posts about one city, newest first, without author or link",
-    params(("id" = String, Path, description = "A city id from `/api/cities`")),
+    params(("id" = String, Path, description = "A city id from `/api/cities`"), Window),
     responses(
-        (status = 200, description = "OK", body = Body<Vec<Post>>),
+        (status = 200, description = "OK; from the last 24 hours at most", body = Body<Vec<Post>>),
+        (status = 400, description = "Not a time window"),
         (status = 404, description = "Unknown city"),
         (status = 503, description = "Still loading the tables, or too many requests at once"),
     )
 )]
-async fn posts(State(app): State<App>, Path(id): Path<String>) -> Result<Response, Refusal> {
+async fn posts(
+    State(app): State<App>,
+    Path(id): Path<String>,
+    window: Result<Query<Window>, QueryRejection>,
+) -> Result<Response, Refusal> {
     let place = known(&app, &id)?.id.as_str().to_string();
+    let span = span(window)?;
     answer(&app, |view| {
-        view.posts(&place, now_ms())
+        view.posts(&place, span, now_ms())
             .into_iter()
             .map(|p| Post {
                 category: view.category(p).map(str::to_string),
@@ -274,7 +312,7 @@ async fn posts(State(app): State<App>, Path(id): Path<String>) -> Result<Respons
 #[derive(Serialize, ToSchema)]
 pub(crate) struct CategoryCount {
     category: String,
-    /// Posts of the last 24 hours, over all cities.
+    /// Posts inside the window, over all cities.
     posts: usize,
 }
 
@@ -297,16 +335,22 @@ pub(crate) struct CategoryPage {
 #[utoipa::path(
     get,
     path = "/api/categories",
-    summary = "What the posts of the last day are about, over all cities, most posts first",
+    summary = "What posts are about, over all cities, most posts first",
+    params(Window),
     responses(
-        (status = 200, description = "OK", body = Body<Vec<CategoryCount>>),
+        (status = 200, description = "OK; from the last 7 days at most", body = Body<Vec<CategoryCount>>),
+        (status = 400, description = "Not a time window"),
         (status = 503, description = "Still loading the tables, or too many requests at once"),
     )
 )]
-async fn categories(State(app): State<App>) -> Result<Response, Refusal> {
+async fn categories(
+    State(app): State<App>,
+    window: Result<Query<Window>, QueryRejection>,
+) -> Result<Response, Refusal> {
+    let span = span(window)?;
     answer(&app, |view| {
         let mut found: Vec<CategoryCount> = view
-            .category_counts(now_ms())
+            .category_counts(span, now_ms())
             .into_iter()
             .map(|(category, posts)| CategoryCount { category, posts })
             .collect();
@@ -322,18 +366,22 @@ async fn categories(State(app): State<App>) -> Result<Response, Refusal> {
     params(
         ("category" = String, Path, description = "A category from `/api/categories`"),
         ("page" = usize, Path, description = "0 is the newest"),
+        Window,
     ),
     responses(
-        (status = 200, description = "OK; empty for a category without posts", body = Body<CategoryPage>),
+        (status = 200, description = "OK; from the last 24 hours at most, empty for a category without posts", body = Body<CategoryPage>),
+        (status = 400, description = "Not a time window"),
         (status = 503, description = "Still loading the tables, or too many requests at once"),
     )
 )]
 async fn category_posts(
     State(app): State<App>,
     Path((category, page)): Path<(String, usize)>,
+    window: Result<Query<Window>, QueryRejection>,
 ) -> Result<Response, Refusal> {
+    let span = span(window)?;
     answer(&app, |view| {
-        let found = view.category_posts(&category, now_ms());
+        let found = view.category_posts(&category, span, now_ms());
         let name = |id: &&str| {
             PlaceId::new(*id)
                 .ok()

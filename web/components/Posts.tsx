@@ -12,7 +12,7 @@ export default function Posts({ id, name, hours, since, counted, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
-  const live = useLive<Post[]>(`/api/cities/${encodeURIComponent(id)}/posts`);
+  const live = useLive<Post[]>(`/api/cities/${encodeURIComponent(id)}/posts?from=${since}`);
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLowerCase();
   const recent = (live.data ?? []).filter((p) => p.time_ms >= since);

@@ -9,6 +9,8 @@ export interface Live<T> { data: T | null; stale: boolean; error: string | null;
 /** Asks again every few seconds while the page is visible; the last answer stays on screen when one fails. */
 export function useLive<T>(path: string | null): Live<T> {
   const [state, setState] = useState<Live<T> & { path: string | null }>({ path, data: null, stale: false, error: null, at: 0 });
+  // Another time window of the same thing keeps what is on screen until the new answer is there.
+  const same = (other: string | null) => other?.split("?")[0] === path?.split("?")[0];
   useEffect(() => {
     if (!path) return;
     let done = false;
@@ -22,7 +24,7 @@ export function useLive<T>(path: string | null): Live<T> {
           const body = (await response.json()) as Envelope<T>;
           if (!done) setState({ path, data: body.data, stale: body.stale, error: null, at: Date.now() });
         } catch (e) {
-          if (!done) setState((s) => ({ ...s, path, data: s.path === path ? s.data : null, error: (e as Error).message }));
+          if (!done) setState((s) => ({ ...s, path, data: same(s.path) ? s.data : null, error: (e as Error).message }));
         }
       }
       if (!done) timer = setTimeout(ask, EVERY_MS);
@@ -31,5 +33,5 @@ export function useLive<T>(path: string | null): Live<T> {
     return () => { done = true; clearTimeout(timer); };
   }, [path]);
   // An answer for another path is never shown as this one's.
-  return state.path === path ? state : { data: null, stale: false, error: null, at: 0 };
+  return same(state.path) ? state : { data: null, stale: false, error: null, at: 0 };
 }

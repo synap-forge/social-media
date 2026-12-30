@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HOUR_MS, indexes, series, topTerms } from "../lib/derive.ts";
+import { HOUR_MS, indexes, rangeName, rangeStart, series, tickLabel, topTerms } from "../lib/derive.ts";
 import type { Window } from "../lib/types.ts";
 
 const NOW = 1000 * HOUR_MS + 120_000;
@@ -32,4 +32,12 @@ test("terms are added over the range and ordered", () => {
 test("hours with weather only, before the first post, have no post figure", () => {
   const weather = { ...hour(2, 0), posts: null, authors: null };
   assert.deepEqual(series([weather, hour(1, 4)], HOUR_MS, 24, NOW).map((p) => p.posts), [null, 4, 0]);
+});
+
+test("long ranges are named in days and their points carry the date", () => {
+  assert.deepEqual([6, 48, 72, 168].map(rangeName), ["6 h", "48 h", "72 h", "7 d"]);
+  assert.equal(rangeStart(1, NOW), 1000 * HOUR_MS);
+  assert.equal(rangeStart(24, NOW), 977 * HOUR_MS);
+  assert.equal(tickLabel(1000 * HOUR_MS, 24), "16:00");
+  assert.equal(tickLabel(1000 * HOUR_MS, 48), "02-11 16:00");
 });

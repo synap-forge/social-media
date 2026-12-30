@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { rangeStart } from "../lib/derive";
 import type { CategoryPage, CategoryPost, Envelope } from "../lib/types";
 
 /**
  * The posts of one category over all cities, in their own window. Read when it opens and a page at a time after that,
  * so the list does not move while it is being read.
  */
-export default function CategoryPosts({ category, onClose }: { category: string; onClose: () => void }) {
+export default function CategoryPosts({ category, hours, onClose }: { category: string; hours: number; onClose: () => void }) {
+  // Fixed when the window opens, so its pages cover the same hours.
+  const [from] = useState(() => rangeStart(hours, Date.now()));
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   const [pages, setPages] = useState(1);
@@ -18,7 +21,7 @@ export default function CategoryPosts({ category, onClose }: { category: string;
     const stop = new AbortController();
     (async () => {
       try {
-        const response = await fetch(`/api/categories/${encodeURIComponent(category)}/posts/${pages - 1}`, { cache: "no-store", signal: stop.signal });
+        const response = await fetch(`/api/categories/${encodeURIComponent(category)}/posts/${pages - 1}?from=${from}`, { cache: "no-store", signal: stop.signal });
         if (!response.ok) throw new Error(`server answered ${response.status}`);
         const { data } = (await response.json()) as Envelope<CategoryPage>;
         setTotal(data.total);
@@ -33,7 +36,7 @@ export default function CategoryPosts({ category, onClose }: { category: string;
       }
     })();
     return () => stop.abort();
-  }, [category, pages]);
+  }, [category, from, pages]);
   const wanted = search.trim().toLowerCase();
   const found = posts.filter((p) => `${p.text} ${p.cities.join(" ")}`.toLowerCase().includes(wanted));
   return (
@@ -43,7 +46,7 @@ export default function CategoryPosts({ category, onClose }: { category: string;
           <h3>Posts about {category}</h3>
           <button onClick={() => dialog.current?.close()} aria-label="Close posts">✕</button>
         </header>
-        <p className="empty note">All cities, last 24 hours, without names or links. Topics are given automatically and are not always right. <a href="/privacy#contact">Report or remove a post</a></p>
+        <p className="empty note">All cities, {hours === 1 ? "this hour" : `last ${hours} hours`}, without names or links. Topics are given automatically and are not always right. <a href="/privacy#contact">Report or remove a post</a></p>
         {total !== null && <p className="empty note">Showing {Math.min(posts.length, total)} of {total}, newest first.</p>}
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the posts shown, or a city…" aria-label="Search the posts" />
         {error && <p className="warn">Posts are not available: {error}</p>}

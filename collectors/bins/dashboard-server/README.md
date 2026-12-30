@@ -11,13 +11,16 @@ cannot be followed; the last data is still served. Times are Unix milliseconds.
 
 | Route | `data` |
 |---|---|
-| `GET /api/cities` | every city: name, position, posts and authors this hour, posts in 24 hours, weather |
-| `GET /api/cities/{id}` | one city: weather, active alerts, hourly rows (48 hours, with posts per category) and minute rows (2 hours) with hashtags, words and languages |
-| `GET /api/categories` | categories of the last 24 hours over all cities, with their post counts, most first |
+| `GET /api/cities` | every city: name, position, posts, weather |
+| `GET /api/cities/{id}` | one city: weather, active alerts, hourly rows (7 days, with posts per category) and minute rows (2 hours) with hashtags, words and languages |
+| `GET /api/categories` | categories over all cities, with their post counts, most first |
 | `GET /api/categories/{category}/posts/{page}` | `total` and 100 posts of one category, newest first: `time_ms`, `text`, `languages`, `cities` |
 | `GET /api/cities/{id}/posts` | up to 50 posts of the last 24 hours, newest first: `time_ms`, `text`, `languages`, `matched_by`, `category` |
 
-The server follows `city_activity`, `observations_latest`, `alerts_latest`, the last 24 hours of `city_posts` and the last 48 hours of `post_labels`
+The list, city, post and category routes take an optional `?from=…&to=…` (Unix milliseconds, `to` not included), so the page
+decides which ranges it offers. A window never reaches past what is kept: 7 days of figures, 24 hours of posts.
+
+The server follows `city_activity`, `observations_latest`, `alerts_latest`, the last 24 hours of `city_posts` and the last 7 days of `post_labels`
 (written by the `post-category` job; a score under 0.5 counts as `unclear`). Posts carry
 no author or link; `@` handles, links and email addresses are masked, and posts with blocked terms (`src/blocked.txt`) or
 more than 8 hashtags are left out. An id that is not on the watchlist gets

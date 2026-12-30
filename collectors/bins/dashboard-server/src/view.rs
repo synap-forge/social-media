@@ -1,11 +1,11 @@
 //! The in-memory copy of the result tables that every request is answered from.
 
 use crate::posts;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const HOUR_MS: i64 = 3_600_000;
 /// How much history the page shows.
-pub const KEEP_HOURS: i64 = 48;
+pub const KEEP_HOURS: i64 = 7 * 24;
 /// How long the one-minute rows of City voices are kept.
 pub const KEEP_MINUTES: i64 = 120;
 /// A category below this score is counted as unclear: from it up the model was right for 80 of 100 test posts,
@@ -13,6 +13,24 @@ pub const KEEP_MINUTES: i64 = 120;
 pub const SURE: f64 = 0.5;
 /// What a post without a sure category counts as.
 pub const UNCLEAR: &str = "unclear";
+
+/// The times a request asks about: from `from` up to, not including, `to`.
+#[derive(Debug, Clone, Copy)]
+pub struct Span {
+    pub from: i64,
+    pub to: i64,
+}
+
+impl Span {
+    pub const ALL: Span = Span {
+        from: i64::MIN,
+        to: i64::MAX,
+    };
+
+    pub fn holds(&self, time_ms: i64) -> bool {
+        time_ms >= self.from && time_ms < self.to
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TableKind {
@@ -293,21 +311,25 @@ impl View {
     }
 
     /// The newest posts about a city.
-    pub fn posts(&self, place_id: &str, now_ms: i64) -> Vec<&Post> {
+    pub fn posts(&self, place_id: &str, span: Span, now_ms: i64) -> Vec<&Post> {
         self.posts
             .get(place_id)
             .into_iter()
             .flatten()
-            .filter(|p| p.time_ms >= now_ms - posts::KEEP_MS)
+            .filter(|p| p.time_ms >= now_ms - posts::KEEP_MS && span.holds(p.time_ms))
             .take(posts::PER_CITY)
             .collect()
     }
 
     /// Every post of the last day with a sure category, once however many cities it is about, with those cities.
-    fn categorised(&self, now_ms: i64) -> impl Iterator<Item = (&str, &Post, Vec<&str>)> {
+    fn categorised(
+        &self,
+        span: Span,
+        now_ms: i64,
+    ) -> impl Iterator<Item = (&str, &Post, Vec<&str>)> {
         let mut found: HashMap<(&str, &str), (&str, &Post, Vec<&str>)> = HashMap::new();
         for post in self.posts.values().flatten() {
-            if post.time_ms < now_ms - posts::KEEP_MS {
+            if post.time_ms < now_ms - posts::KEEP_MS || !span.holds(post.time_ms) {
                 continue;
             }
             let Some(category) = self.category(post) else {
@@ -322,19 +344,34 @@ impl View {
         found.into_values()
     }
 
-    /// How many posts of the last day each category has, over all cities.
-    pub fn category_counts(&self, now_ms: i64) -> HashMap<String, usize> {
+    /// How many posts each category has, over all cities, once however many cities a post is about. Counted from the
+    /// labels, which are kept much longer than the texts.
+    pub fn category_counts(&self, span: Span, now_ms: i64) -> HashMap<String, usize> {
+        let mut seen = HashSet::new();
         let mut counts = HashMap::new();
-        for (category, ..) in self.categorised(now_ms) {
-            *counts.entry(category.to_string()).or_default() += 1;
+        for label in self.labels.values().flat_map(HashMap::values) {
+            if !label.is_recent(now_ms) || !span.holds(label.time_ms) {
+                continue;
+            }
+            let Some(category) = label.sure() else {
+                continue;
+            };
+            if seen.insert((&label.author_key, &label.post_key)) {
+                *counts.entry(category.to_string()).or_default() += 1;
+            }
         }
         counts
     }
 
     /// The posts of one category, newest first, each with the cities it is about.
-    pub fn category_posts(&self, category: &str, now_ms: i64) -> Vec<(&Post, Vec<&str>)> {
+    pub fn category_posts(
+        &self,
+        category: &str,
+        span: Span,
+        now_ms: i64,
+    ) -> Vec<(&Post, Vec<&str>)> {
         let mut found: Vec<_> = self
-            .categorised(now_ms)
+            .categorised(span, now_ms)
             .filter(|(of, ..)| *of == category)
             .map(|(_, post, mut places)| {
                 places.sort_unstable();

@@ -2,6 +2,18 @@ import type { Terms, Window } from "./types.ts";
 
 export const HOUR_MS = 3_600_000;
 
+/** Ranges over three days are named in days. */
+export const rangeName = (hours: number) => (hours > 72 ? `${hours / 24} d` : `${hours} h`);
+
+/** Where a range of so many clock hours, this one included, begins. */
+export const rangeStart = (hours: number, now: number) => now - (now % HOUR_MS) - (hours - 1) * HOUR_MS;
+
+/** A point of an hourly chart, in UTC: with its date once the range is longer than a day. */
+export const tickLabel = (ms: number, hours: number) => {
+  const iso = new Date(ms).toISOString();
+  return hours > 24 ? `${iso.slice(5, 10)} ${iso.slice(11, 16)}` : iso.slice(11, 16);
+};
+
 export interface Point { start: number; posts: number | null; authors: number | null; temperature: number | null; wind: number | null }
 
 /**

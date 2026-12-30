@@ -26,11 +26,11 @@ for (const { geometry } of world.features) {
 // Antarctica circles the pole and has no city.
 echarts.registerMap("world", { ...world, features: world.features.filter((f) => f.id !== "010") } as any);
 
-export type Metric = "posts_this_hour" | "posts_24h" | "temperature_c";
-export const METRICS: Record<Metric, string> = { posts_this_hour: "Posts this hour", posts_24h: "Posts in 24 hours", temperature_c: "Temperature" };
+export type Metric = "posts" | "temperature_c";
+export const METRICS: Record<Metric, string> = { posts: "Posts", temperature_c: "Temperature" };
 
-export default function WorldMap({ cities, metric, theme, selected, onSelect }: {
-  cities: CityDot[]; metric: Metric; theme: Theme; selected: string | null; onSelect: (id: string) => void;
+export default function WorldMap({ cities, range, metric, theme, selected, onSelect }: {
+  cities: CityDot[]; range: string; metric: Metric; theme: Theme; selected: string | null; onSelect: (id: string) => void;
 }) {
   const [zoomed, setZoomed] = useState(0);
   const chart = useRef<echarts.ECharts | null>(null);
@@ -48,7 +48,7 @@ export default function WorldMap({ cities, metric, theme, selected, onSelect }: 
         renderMode: "richText", backgroundColor: theme.surface, borderColor: theme.border, textStyle: { color: theme.text },
         formatter: (p: any) => {
           const c: CityDot = p.data?.city;
-          return c ? `${c.name}, ${c.country}\n${c.posts_this_hour} posts this hour, ${c.posts_24h} in 24 h\n${c.temperature_c ?? "–"} °C` : "";
+          return c ? `${c.name}, ${c.country}\n${c.posts} posts ${range}\n${c.temperature_c ?? "–"} °C` : "";
         },
       },
       visualMap: {
@@ -69,7 +69,7 @@ export default function WorldMap({ cities, metric, theme, selected, onSelect }: 
         })),
       }],
     };
-  }, [cities, metric, theme, selected, zoomed]);
+  }, [cities, range, metric, theme, selected, zoomed]);
   return (
     <div className="map">
       <Chart handle={chart} option={option} height="100%" label={`World map of ${METRICS[metric].toLowerCase()} by city`} onClick={(p) => p.data?.city && onSelect(p.data.city.id)} />

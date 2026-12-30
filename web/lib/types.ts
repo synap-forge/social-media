@@ -3,7 +3,7 @@ export type Terms = Record<string, number>;
 
 export interface CityDot {
   id: string; name: string; country: string; latitude: number; longitude: number;
-  posts_this_hour: number; authors_this_hour: number; posts_24h: number;
+  posts: number;
   temperature_c: number | null; weather_code: number | null;
 }
 
