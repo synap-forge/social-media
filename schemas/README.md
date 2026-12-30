@@ -22,6 +22,7 @@ All tables live in the Fluss database `social`. `classified_events`, `chatter_sc
 | `bsky_post_deletes` | log | none | jetstream-reader | 7 days | Post deletions |
 | `bsky_account_deletes` | log | none | jetstream-reader | 7 days | Account deletions |
 | `city_posts` | primary key | `author_key, post_key, place_id` | Flink city filter (planned) | 7 days | Posts about a tracked city |
+| `post_vectors` | primary key | `author_key, post_key, place_id` | Flink post-embedding (not deployed) | 7 days | A vector per city post, for semantic search; no text |
 | `city_activity` | primary key | `place_id, window_start, window_minutes` | Flink city summary (planned) | 7 days | Counts per city and window, with weather |
 | `alerts_latest` | primary key | `alert_id, place_id` | alerts-reader | none | Current state per alert and place; `is_active` is false after a cancel or expiry |
 | `observations_latest` | primary key | `place_id` | weather-poller | none | Latest measurement per place |
@@ -35,7 +36,7 @@ Retention is `table.log.ttl`. The chatter table is the busiest and is only neede
 
 ## Privacy
 
-There is no column for handle, DID, link, IP address or post id. Post text and the author fingerprint are allowed only in the City voices tables (`bsky_*`, `city_posts`), as listed in `check-privacy.sh`. A post id is left out on purpose: together with a public post feed it would trace a row back to its author. The cost is that restarting a reader can write a few rows twice, which the Flink window counts tolerate. `check-privacy.sh` fails if a column name contains one of those words, and `apply.sh` runs it first.
+There is no column for handle, DID, link, IP address or post id. Post text and the author fingerprint are allowed only in the City voices tables (`bsky_*`, `city_posts`; the author fingerprint also in `post_labels` and `post_vectors`), as listed in `check-privacy.sh`. A post id is left out on purpose: together with a public post feed it would trace a row back to its author. The cost is that restarting a reader can write a few rows twice, which the Flink window counts tolerate. `check-privacy.sh` fails if a column name contains one of those words, and `apply.sh` runs it first.
 
 ## Conventions
 
