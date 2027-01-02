@@ -33,7 +33,7 @@ export default function Privacy() {
       <p>When you delete a post or your account on Bluesky, we remove the stored posts automatically. Figures already counted are not recalculated. If our system misses a deletion, for example during an outage, the post still expires after 7 days, or ask us to remove it.</p>
 
       <h2>Visitors of this site</h2>
-      <p>We set no cookies and run no analytics. To deliver the pages and limit abuse, Cloudflare and our hosting handle your IP address.</p>
+      <p>We set no cookies and run no analytics. To deliver the pages and limit abuse, Cloudflare and our hosting handle your IP address. Your browser remembers that you have seen the introduction, so that it opens only once; this is not sent to us.</p>
       <p>What you type in the search box is sent to our server to answer you, through Cloudflare. We do not store or log it.</p>
 
       <h2 id="contact">Report a post, or ask us to remove it</h2>

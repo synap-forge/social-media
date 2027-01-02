@@ -5,6 +5,7 @@ import WorldMap, { METRICS, type Metric } from "./WorldMap";
 import CityDashboard from "./CityDashboard";
 import CategoryPosts from "./CategoryPosts";
 import SearchResults from "./SearchResults";
+import About, { aboutSeen } from "./About";
 import { useLive } from "../lib/api";
 import { rangeName, rangeStart } from "../lib/derive";
 import { useTheme } from "../lib/theme";
@@ -30,6 +31,8 @@ export default function App() {
   const show = (list: keyof typeof open, shown: boolean) => setOpen((o) => ({ ...o, [list]: shown }));
   const [reading, setReading] = useState<string | null>(null);
   const [query, setQuery] = useState<string | null>(null);
+  const [about, setAbout] = useState(false);
+  useEffect(() => { if (!aboutSeen()) setAbout(true); }, []);
 
   // The chosen city is in the address, so it can be shared and the back button works.
   useEffect(() => {
@@ -68,6 +71,7 @@ export default function App() {
           <button aria-pressed={open.categories} onClick={() => show("categories", !open.categories)}>Categories</button>
           <button aria-pressed={open.cities} onClick={() => show("cities", !open.cities)}>Cities</button>
         </div>
+        <button className="as-link" aria-haspopup="dialog" onClick={() => setAbout(true)}>How it works</button>
         <Link href="/privacy">Privacy and contact</Link>
         <span className={live.error || live.stale ? "status warn" : "status"}>{live.error ? `⚠ ${live.error}` : live.stale ? "⚠ not up to date" : live.data ? <><span className="live-dot" aria-hidden="true">●</span> live</> : "loading…"}</span>
       </header>
@@ -90,6 +94,7 @@ export default function App() {
           </section>
         )}
       </div>
+      {about && <About onClose={() => setAbout(false)} />}
       {reading && <CategoryPosts key={reading} category={reading} hours={Math.min(hours, 24)} onClose={() => setReading(null)} />}
       {query && <SearchResults key={query} query={query} onClose={() => setQuery(null)} />}
       {selected && <CityDashboard key={selected} id={selected} theme={theme} onClose={() => select(null)} />}
